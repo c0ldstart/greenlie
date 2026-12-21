@@ -4,12 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "greenlie"
-version = "0.1.4"
+version = "0.1.5"
 description = "Verify that your test suite actually ran."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 dependencies = ["pytest>=7,<10"]
+
+[project.urls]
+Repository = "https://github.com/c0ldstart/greenlie"
+Issues = "https://github.com/c0ldstart/greenlie/issues"
+Changelog = "https://github.com/c0ldstart/greenlie/blob/main/CHANGELOG.md"
 
 [project.scripts]
 greenlie = "greenlie.cli:main"

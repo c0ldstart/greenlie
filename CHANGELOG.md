@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.1.4 
+## 0.1.5
+
+- Run the composite action with Python on Windows, macOS and Linux without requiring Bash.
+- Install GreenLie and its declared dependencies together.
+- Reject empty evidence paths and invalid quiet mode settings before running pytest.
+- Document all five action inputs and provide a versioned pull request workflow.
+- Feature the chameleon in the README and use a green eye for the Marketplace badge.
+
+## 0.1.4
 
 ### Added
 - Trusted policy selection through `--policy`.
