@@ -141,6 +141,7 @@ Please keep changes focused and add tests for new behavior.
 
 ## Contributing
 Contributions are welcome! Found a bug or have an idea? Open an issue or submit a pull request.
+
 Read the [CONTRIBUTING](CONTRIBUTING.md) to get started.
 
 
