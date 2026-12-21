@@ -165,6 +165,12 @@ The package currently accepts pytest 7 through 9. Use read-only workflow permiss
 
 See [CHANGELOG]](CHANGELOG.md) for changes in 0.1.3.
 
+### Reporting vulnerabilities
+
+Please report security issues privately. Do not disclose vulnerability details publicly.
+
+See [SECURITY](SECURITY.md) for reporting instructions.
+
 ## Contributing
 
 Contributions are welcome! Found a bug or have an idea? Open an issue or submit a pull request.
