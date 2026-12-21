@@ -30,22 +30,25 @@ def parser():
         command.add_argument("--baseline", default=DEFAULT)
         command.add_argument("--timeout", type=int, default=600)
         command.add_argument("--jobs-json", help="Optional completed GitHub jobs export")
+        command.add_argument("--quiet-run", action="store_true", help="Suppress raw pytest output")
         if name == "snapshot":
             command.add_argument("--force", action="store_true", help="Explicitly replace baseline")
         else:
+            command.add_argument("--policy", help="Path to trusted policy JSON")
             command.add_argument("--output", default=".greenlie/current.json")
             command.add_argument("--report-json", help="Write machine-readable findings")
     command = commands.add_parser("diff", aliases=["report"], help="Compare existing evidence without executing tests")
     command.add_argument("--baseline", default=DEFAULT)
     command.add_argument("--current", default=".greenlie/current.json")
     command.add_argument("--report-json")
+    command.add_argument("--policy", help="Path to trusted policy JSON")
     return root
 
 
-def policy():
-    if not Path(CONFIG).exists():
+def policy(path=CONFIG):
+    if not Path(path).exists():
         return [], []
-    config = read_json(CONFIG)
+    config = read_json(path)
     if not isinstance(config, dict):
         raise ValueError("Policy must be an object")
     result = []
@@ -113,7 +116,7 @@ def main(argv=None):
             print(f"Created {CONFIG}")
             return 0
         # Validate destinations before executing pytest or writing evidence.
-        protected = [CONFIG, getattr(opts, "jobs_json", None)]
+        protected = [CONFIG, getattr(opts, "policy", None), getattr(opts, "jobs_json", None)]
         if opts.command == "snapshot":
             outputs = [opts.baseline]
         else:
@@ -129,7 +132,7 @@ def main(argv=None):
         if opts.command == "snapshot":
             if Path(opts.baseline).exists() and not opts.force:
                 raise ValueError("Baseline already exists; use --force only after reviewing changes")
-            run = collect(pytest_args or [], opts.timeout, opts.jobs_json)
+            run = collect(pytest_args or [], opts.timeout, opts.jobs_json, opts.quiet_run)
             findings = integrity(run)
             if findings:
                 return show(findings, run, run)
@@ -140,10 +143,12 @@ def main(argv=None):
             raise ValueError(f"Baseline not found: {opts.baseline}. "
                              "Create a reviewed baseline with greenlie snapshot or use --baseline.")
         base = validate(read_json(opts.baseline))
-        allow_missing, allow_nonpassing = policy()
+        if opts.policy and not Path(opts.policy).is_file():
+            raise ValueError(f"Policy not found: {opts.policy}")
+        allow_missing, allow_nonpassing = policy(opts.policy or CONFIG)
         if opts.command == "check":
             current = collect(base["args"] if pytest_args is None else pytest_args,
-                              opts.timeout, opts.jobs_json)
+                              opts.timeout, opts.jobs_json, opts.quiet_run)
             write_json(opts.output, current)
         else:
             if not Path(opts.current).is_file():

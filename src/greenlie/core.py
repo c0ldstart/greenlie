@@ -63,13 +63,14 @@ def config_hashes():
     return {p.as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
 
 
-def collect(args, timeout, jobs_path=None):
+def collect(args, timeout, jobs_path=None, quiet=False):
     # The in-process plugin captures node identifiers and all test phases.
     with tempfile.TemporaryDirectory(prefix="greenlie-") as directory:
         path = Path(directory) / "run.json"
         # Use the installed collector even when the project contains a greenlie package.
         command = [sys.executable, str(Path(__file__).with_name("collector.py")), str(path), *args]
-        completed = subprocess.run(command, timeout=timeout)
+        output = subprocess.DEVNULL if quiet else None
+        completed = subprocess.run(command, timeout=timeout, stdout=output, stderr=output)
         if not path.is_file():
             raise ValueError(f"pytest did not produce evidence (exit {completed.returncode}). Is pytest installed?")
         data = read_json(path)

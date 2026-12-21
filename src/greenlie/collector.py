@@ -31,8 +31,13 @@ class Collector:
         results = {}
         for node, phases in self.tests.items():
             states = [state for values in phases.values() for state in values]
+            setup = phases.get("setup", [])
+            complete = (len(setup) == 1 and len(phases.get("teardown", [])) == 1
+                        and (setup != ["passed"] or len(phases.get("call", [])) == 1))
             if "failed" in states:
                 outcome = "failed"
+            elif not complete:
+                outcome = "incomplete"
             elif "xpass" in states:
                 outcome = "xpass"
             elif "xfail" in states:
