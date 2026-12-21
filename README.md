@@ -2,7 +2,7 @@
 
 **Your CI is green. But is it telling the truth?**
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-39FF14?style=plastic) ![License](https://img.shields.io/badge/License-MIT-39FF14?style=plastic) ![Pytest](https://img.shields.io/badge/Testing-pytest-39FF14?style=plastic) ![Telemetry](https://img.shields.io/badge/Telemetry-None-39FF14?style=plastic)
+![Python](https://img.shields.io/badge/Python-3.10%2B-39FF14?style=plastic) ![License](https://img.shields.io/badge/License-MIT-39FF14?style=plastic) ![Pytest](https://img.shields.io/badge/Testing-pytest-39FF14?style=plastic)
 
 GreenLie is a Python CLI that catches silent test regressions. It checks whether the tests that ran successfully before are still running today.
 
