@@ -51,19 +51,39 @@ def policy():
 
 
 def show(findings, base, current, path=None):
-    failed = any(level == "error" for level, _, _ in findings)
-    color = sys.stdout.isatty() and "NO_COLOR" not in os.environ
+    errors = sum(level == "error" for level, _, _ in findings)
+    warnings = sum(level == "warning" for level, _, _ in findings)
+    failed = errors > 0
+    color = sys.stdout.isatty() and "NO_COLOR" not in os.environ and os.environ.get("TERM") != "dumb"
     status = "FAILED" if failed else "VERIFIED"
-    print("\nGREENLIE | CI integrity report")
-    print(f"Baseline: {len(base['tests'])} tests | Current: {len(current['tests'])} tests")
-    print("Outcomes: " + ", ".join(f"{k}={v}" for k, v in counts(current).items() if v))
+    before, after = counts(base), counts(current)
+    missing = len(base["tests"].keys() - current["tests"].keys())
+    added = len(current["tests"].keys() - base["tests"].keys())
+
+    print(f"\nGREENLIE v{__version__} | CI integrity report")
+    print("-" * 42)
+    print(f"{'Test results':<22}{'Baseline':>10}{'Current':>10}")
+    print(f"{'Recorded tests':<22}{len(base['tests']):>10}{len(current['tests']):>10}")
+    for key, label in (
+        ("passed", "Passed"), ("skipped", "Skipped"), ("xfail", "Expected failures"),
+        ("xpass", "Unexpected passes"), ("failed", "Failed"), ("incomplete", "Incomplete"),
+    ):
+        print(f"{label:<22}{before[key]:>10}{after[key]:>10}")
+    print("-" * 42)
+    print(f"Missing test IDs: {missing} | Added test IDs: {added}")
+    print(f"Findings: {errors} error{'s' if errors != 1 else ''}, "
+          f"{warnings} warning{'s' if warnings != 1 else ''}")
     for level, rule, detail in findings:
         print(f"[{level.upper()}] {rule}: {detail}")
-    print(f"pytest exit: {current['pytest_exit']}")
-    print("GreenLie: " + (f"\033[{31 if failed else 32}m{status}\033[0m" if color else status))
+    if not findings:
+        print("No integrity regressions detected.")
+    print("-" * 42)
+    print(f"pytest exit: {current['pytest_exit']} ({'SUCCESS' if current['pytest_exit'] == 0 else 'NONZERO'})")
+    code = 31 if failed else 33 if warnings else 32
+    print("GreenLie: " + (f"\033[{code}m{status}\033[0m" if color else status))
     if path:
         write_json(path, {"verified": not failed, "baseline_count": len(base["tests"]),
-                         "current_count": len(current["tests"]), "outcomes": counts(current),
+                         "current_count": len(current["tests"]), "outcomes": after,
                          "pytest_exit": current["pytest_exit"],
                          "findings": [{"severity": l, "rule": r, "detail": d} for l, r, d in findings]})
     return int(failed)
@@ -109,6 +129,9 @@ def main(argv=None):
             write_json(opts.baseline, run)
             print(f"Saved trusted baseline: {opts.baseline} ({len(run['tests'])} tests)")
             return 0
+        if not Path(opts.baseline).is_file():
+            raise ValueError(f"Baseline not found: {opts.baseline}. "
+                             "Create a reviewed baseline with greenlie snapshot or use --baseline.")
         base = validate(read_json(opts.baseline))
         allow_missing, allow_nonpassing = policy()
         if opts.command == "check":
@@ -116,9 +139,16 @@ def main(argv=None):
                               opts.timeout, opts.jobs_json)
             write_json(opts.output, current)
         else:
+            if not Path(opts.current).is_file():
+                raise ValueError(f"Current evidence not found: {opts.current}. "
+                                 "Run greenlie check first or use --current.")
             current = validate(read_json(opts.current))
         return show(compare(base, current, allow_missing, allow_nonpassing),
                     base, current, opts.report_json)
-    except (OSError, ValueError, TypeError, KeyError, subprocess.TimeoutExpired) as error:
+    except subprocess.TimeoutExpired as error:
+        print(f"greenlie: pytest exceeded the {error.timeout}-second timeout. "
+              "Review the run or increase --timeout.", file=sys.stderr)
+        return 2
+    except (OSError, ValueError, TypeError, KeyError) as error:
         print(f"greenlie: {error}", file=sys.stderr)
         return 2

@@ -20,8 +20,20 @@ def test_real_regression(tmp_path):
     assert "MISSING_TEST" in result.stdout
     assert "NEW_NONPASSING" in result.stdout
     assert "pytest exit: 0" in result.stdout
+    assert "Missing test IDs: 1 | Added test IDs: 0" in result.stdout
+    assert "Findings: 2 errors, 0 warnings" in result.stdout
+    assert "GreenLie: FAILED" in result.stdout
+    rows = {line[0:22].strip(): line[22:].split() for line in result.stdout.splitlines()}
+    assert rows["Recorded tests"] == ["3", "2"]
+    assert rows["Passed"] == ["3", "1"]
+    assert rows["Skipped"] == ["0", "1"]
+    assert "\033[" not in result.stdout
     report = json.loads((tmp_path / "report.json").read_text())
     assert report["verified"] is False
+    assert report["outcomes"]["passed"] == 1
+    assert report["outcomes"]["skipped"] == 1
+    assert set(report) == {"verified", "baseline_count", "current_count", "outcomes",
+                           "pytest_exit", "findings"}
     assert run(tmp_path, "diff").returncode == 1
     assert run(tmp_path, "snapshot").returncode == 2
 
@@ -35,7 +47,10 @@ def test_no_tests_refuses_snapshot(tmp_path):
 def test_healthy_check(tmp_path):
     (tmp_path / "test_example.py").write_text("def test_a(): pass\n")
     assert run(tmp_path, "snapshot", "--", "-q").returncode == 0
-    assert run(tmp_path, "check").returncode == 0
+    result = run(tmp_path, "check")
+    assert result.returncode == 0
+    assert "No integrity regressions detected." in result.stdout
+    assert "GreenLie: VERIFIED" in result.stdout
     assert run(tmp_path, "check", "--output", ".greenlie/baseline.json").returncode == 2
 
 
@@ -73,3 +88,74 @@ def test_output_cannot_clobber_policy_or_evidence(tmp_path):
     assert policy.read_bytes() == policy_bytes
     assert baseline.read_bytes() == baseline_bytes
     assert not (tmp_path / ".greenlie/current.json").exists()
+
+
+def test_warning_only_report(capsys, tmp_path):
+    from greenlie.cli import show
+
+    run = {"tests": {"a": {"outcome": "passed"}}, "pytest_exit": 0}
+    report = tmp_path / "report.json"
+    assert show([("warning", "CONFIG_CHANGED", "pytest.ini")], run, run, report) == 0
+    out = capsys.readouterr().out
+    assert "Findings: 0 errors, 1 warning" in out
+    assert "[WARNING] CONFIG_CHANGED: pytest.ini" in out
+    assert "GreenLie: VERIFIED" in out
+    assert json.loads(report.read_text())["verified"] is True
+
+
+def test_report_counts_allowed_removals_without_failing(capsys):
+    from greenlie.cli import show
+
+    base = {"tests": {"a": {"outcome": "passed"}, "b": {"outcome": "passed"}}, "pytest_exit": 0}
+    current = {"tests": {"a": {"outcome": "passed"}}, "pytest_exit": 0}
+    assert show([], base, current) == 0
+    out = capsys.readouterr().out
+    assert "Missing test IDs: 1 | Added test IDs: 0" in out
+    assert "Findings: 0 errors, 0 warnings" in out
+    assert "GreenLie: VERIFIED" in out
+
+
+def test_missing_evidence_messages(tmp_path):
+    result = run(tmp_path, "check")
+    assert result.returncode == 2
+    assert "Baseline not found:" in result.stderr
+    assert "greenlie snapshot" in result.stderr
+    (tmp_path / "test_example.py").write_text("def test_a(): pass\n")
+    assert run(tmp_path, "snapshot", "--", "-q").returncode == 0
+    result = run(tmp_path, "diff")
+    assert result.returncode == 2
+    assert "Current evidence not found:" in result.stderr
+    assert "greenlie check" in result.stderr
+
+
+def test_report_color(capsys, monkeypatch):
+    from greenlie.cli import show
+
+    run = {"tests": {"a": {"outcome": "passed"}}, "pytest_exit": 0}
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+    monkeypatch.setenv("TERM", "xterm")
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    assert show([], run, run) == 0
+    assert "\033[32mVERIFIED\033[0m" in capsys.readouterr().out
+    assert show([("error", "MISSING_TEST", "b")], run, run) == 1
+    assert "\033[31mFAILED\033[0m" in capsys.readouterr().out
+    assert show([("warning", "CONFIG_CHANGED", "pytest.ini")], run, run) == 0
+    assert "\033[33mVERIFIED\033[0m" in capsys.readouterr().out
+    monkeypatch.setenv("NO_COLOR", "1")
+    show([], run, run)
+    assert "\033[" not in capsys.readouterr().out
+    monkeypatch.delenv("NO_COLOR")
+    monkeypatch.setenv("TERM", "dumb")
+    show([], run, run)
+    assert "\033[" not in capsys.readouterr().out
+
+
+def test_timeout_has_actionable_error(capsys, monkeypatch, tmp_path):
+    from greenlie import cli
+
+    def timed_out(*args):
+        raise subprocess.TimeoutExpired("pytest", 3)
+
+    monkeypatch.setattr(cli, "collect", timed_out)
+    assert cli.main(["snapshot", "--baseline", str(tmp_path / "baseline.json"), "--timeout", "3"]) == 2
+    assert "3-second timeout" in capsys.readouterr().err

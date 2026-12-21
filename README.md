@@ -17,18 +17,27 @@ GreenLie compares individual tests against a trusted baseline and flags unexpect
 ```text
 $ greenlie check
 
-GREENLIE | CI integrity report
-Baseline: 3 tests | Current: 2 tests
-Outcomes: passed=1, skipped=1
-
+GREENLIE v0.1.2 | CI integrity report
+------------------------------------------
+Test results            Baseline   Current
+Recorded tests                 3         2
+Passed                         3         1
+Skipped                        0         1
+Expected failures              0         0
+Unexpected passes              0         0
+Failed                         0         0
+Incomplete                     0         0
+------------------------------------------
+Missing test IDs: 1 | Added test IDs: 0
+Findings: 2 errors, 0 warnings
 [ERROR] MISSING_TEST: tests/test_auth.py::test_expired_token
 [ERROR] NEW_NONPASSING: tests/test_api.py::test_timeout: skipped
-
-pytest exit: 0
+------------------------------------------
+pytest exit: 0 (SUCCESS)
 GreenLie: FAILED
 ```
 
-*Example output.*
+*Example report from a demonstration test suite. Missing and added ID counts include intentional changes allowed by policy; findings determine the final status.*
 
 ## Features
 
@@ -48,7 +57,7 @@ Requires Python 3.10 or later. Clone or download this repository and open a term
 python -m pip install .
 ```
 
-## Quick Start
+## Quick start
 
 In the Python environment and project directory where you normally run pytest:
 
@@ -80,13 +89,7 @@ Save a JSON report:
 greenlie check --report-json .greenlie/report.json
 ```
 
-### Exit Codes
-
-| Code | Meaning |
-| --- | --- |
-| `0` | Integrity verified |
-| `1` | Integrity regression or unhealthy run |
-| `2` | Invalid input or operational failure |
+Exit codes: **0** verified, **1** integrity regression or unhealthy run, **2** invalid input or operational failure.
 
 ## GitHub Actions
 
@@ -103,7 +106,7 @@ greenlie check --jobs-json current-jobs.json
 
 Use complete job exports from comparable workflow runs with unique job names. No live GitHub API connection is required.
 
-## Intentional Changes
+## Intentional changes
 
 Sometimes a test needs to be removed or skipped. Add an explicit exception to `.greenlie/config.json`:
 
@@ -116,11 +119,9 @@ Sometimes a test needs to be removed or skipped. Add an explicit exception to `.
 
 Exceptions do not hide failed or incomplete test executions. Prefer exact test IDs when adding exceptions.
 
-## Limitations
+## What GreenLie doesn't do
 
-GreenLie currently supports serial pytest runs. It doesn't measure code coverage, verify assertion quality, or guarantee bug-free software.
-
-It executes project code, so use it only on trusted projects, and keep secrets out of test IDs and shared reports.
+GreenLie currently supports serial pytest runs. It doesn't measure code coverage, verify assertion quality, or guarantee bug-free software. It executes project code, so use it only on trusted projects, and keep secrets out of test IDs and shared reports.
 
 ## Contributing
 
@@ -137,20 +138,14 @@ python -m pip install -e .
 python -m pytest -q
 ```
 
-Please keep changes focused and add tests for new behavior.
-
-## Contributing
-Contributions are welcome! Found a bug or have an idea? Open an issue or submit a pull request.
-
-Read the [CONTRIBUTING](CONTRIBUTING.md) to get started.
-
+Please keep changes focused and add tests for new behavior. See [CONTRIBUTING.md](CONTRIBUTING.md) for more details.
 
 ## License
+
 GreenLie is free and open-source software licensed under the [MIT License](LICENSE).
 
 ---
 
+**Green doesn't mean clean.**
 
-<p align="center">
-  If you find GreenLie useful, consider giving the repository a star.
-</p>
+If you find GreenLie useful, consider giving the repository a star.
