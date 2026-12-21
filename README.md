@@ -163,8 +163,17 @@ Use `greenlie check --quiet-run` or the action's `quiet-run: 'true'` input to su
 
 The package currently accepts pytest 7 through 9. Use read-only workflow permissions for pull request checks and avoid passing secrets to test processes.
 
-See [CHANGELOG]](CHANGELOG.md) for changes in 0.1.3.
+## Changelog
 
+See [CHANGELOG.md](CHANGELOG.md) for release history, new features, improvements, bug fixes and security updates.
+
+### Recent releases
+
+- **v0.1.3** — GitHub Marketplace preparation, security improvements, trusted policies and quiet mode.
+- **v0.1.2** — Improved CI reports, diagnostics and terminal output.
+- **v0.1.1** — Initial release with pytest baseline comparison and GitHub Actions integration.
+
+```  
 ### Reporting vulnerabilities
 
 Please report security issues privately. Do not disclose vulnerability details publicly.
