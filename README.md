@@ -1,8 +1,14 @@
-# GreenLie
+<h1 align="center">GreenLie</h1>
 
-**Your CI is green. But is it telling the truth?**
+<p align="center">
+  <em>Your CI is green. But is it telling the truth?</em>
+</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.10%2B-89B4FA?style=flat-square&labelColor=1E1E2E&logo=python&logoColor=89B4FA" alt="Python">
+  <img src="https://img.shields.io/badge/License-MIT-A6E3A1?style=flat-square&labelColor=1E1E2E" alt="License">
+  <img src="https://img.shields.io/badge/Version-v0.1.4-CBA6F7?style=flat-square&labelColor=1E1E2E" alt="Version">
+</p>
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-39FF14?style=plastic) ![License](https://img.shields.io/badge/License-MIT-39FF14?style=plastic) ![Pytest](https://img.shields.io/badge/Testing-pytest-39FF14?style=plastic) ![Telemetry](https://img.shields.io/badge/Telemetry-None-39FF14?style=plastic)
 
 GreenLie is a Python CLI that catches silent test regressions. It checks whether the tests that ran successfully before are still running today.
 
