@@ -138,7 +138,10 @@ python -m pip install -e .
 python -m pytest -q
 ```
 
-Please keep changes focused and add tests for new behavior. See [CONTRIBUTING.md](CONTRIBUTING.md) for more details.
+## Contributing
+
+Contributions are welcome! Found a bug or have an idea? Open an issue or submit a pull request.
+Read the [CONTRIBUTING](CONTRIBUTING.md) to get started.
 
 ## License
 
@@ -146,6 +149,4 @@ GreenLie is free and open-source software licensed under the [MIT License](LICEN
 
 ---
 
-**Green doesn't mean clean.**
-
-If you find GreenLie useful, consider giving the repository a star.
+*If you find GreenLie useful, consider giving the repository a star.*
