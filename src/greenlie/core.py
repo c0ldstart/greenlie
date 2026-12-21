@@ -10,7 +10,7 @@ from pathlib import Path
 
 SCHEMA = 1
 OUTCOMES = {"passed", "skipped", "xfail", "xpass", "failed", "incomplete"}
-CONFIGS = ("pytest.ini", ".pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini", "conftest.py")
+CONFIGS = ("pytest.ini", ".pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini", "conftest.py", "action.yml")
 
 
 def read_json(path):
@@ -67,7 +67,8 @@ def collect(args, timeout, jobs_path=None):
     # The in-process plugin captures node identifiers and all test phases.
     with tempfile.TemporaryDirectory(prefix="greenlie-") as directory:
         path = Path(directory) / "run.json"
-        command = [sys.executable, "-m", "greenlie.collector", str(path), *args]
+        # Use the installed collector even when the project contains a greenlie package.
+        command = [sys.executable, str(Path(__file__).with_name("collector.py")), str(path), *args]
         completed = subprocess.run(command, timeout=timeout)
         if not path.is_file():
             raise ValueError(f"pytest did not produce evidence (exit {completed.returncode}). Is pytest installed?")

@@ -159,3 +159,22 @@ def test_timeout_has_actionable_error(capsys, monkeypatch, tmp_path):
     monkeypatch.setattr(cli, "collect", timed_out)
     assert cli.main(["snapshot", "--baseline", str(tmp_path / "baseline.json"), "--timeout", "3"]) == 2
     assert "3-second timeout" in capsys.readouterr().err
+
+
+def test_report_escapes_control_characters(capsys):
+    from greenlie.cli import show
+
+    run = {"tests": {"a": {"outcome": "passed"}}, "pytest_exit": 0}
+    show([("error", "MISSING_TEST", "test\n::warning::injected\x1b[31m")], run, run)
+    output = capsys.readouterr().out
+    assert r"test\n\x3a\x3awarning::injected\x1b[31m" in output
+    assert "\x1b" not in output
+
+
+def test_collector_does_not_import_project_greenlie(monkeypatch, tmp_path):
+    from greenlie.core import collect
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "greenlie.py").write_text("raise RuntimeError('shadowed')\n")
+    (tmp_path / "test_example.py").write_text("def test_a(): pass\n")
+    assert collect(["-q"], 30)["tests"]["test_example.py::test_a"]["outcome"] == "passed"
