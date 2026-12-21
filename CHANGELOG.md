@@ -1,14 +1,28 @@
 # Changelog
 
-## 0.1.4 (unreleased)
+## 0.1.4 
 
-- Add explicit policy selection, quiet mode and configurable action evidence output.
-- Reject missing, malformed or contradictory phase evidence. Regenerate phase-free baselines from reviewed code.
-- Capture job exports, configuration and the effective policy before pytest starts.
-- Track nested pytest configuration and local actions. Warn about unknown policy keys and broad wildcards.
-- Use temporary directories for trusted inputs and fresh reports in the pull request example.
-- Pin workflow actions to commit SHAs and exercise pytest 7, 8 and 9 in CI.
-- Require the expected skip finding in the action smoke test.
+### Added
+- Trusted policy selection through `--policy`.
+- Quiet mode through `--quiet-run`.
+- Configurable GitHub Actions evidence output paths.
+- Nested pytest configuration tracking.
+- Warnings for unknown policy keys and broad wildcard exceptions.
+- Expanded regression tests for pytest 7, 8 and 9.
+
+### Improved
+- Test execution and evidence validation.
+- Configuration drift detection.
+- GitHub Actions integration and reliability.
+- Trusted baseline and policy handling.
+- Documentation and security guidance.
+
+### Fixed
+- Missing and inconsistent test phase evidence.
+- Incorrect handling of optional policy files.
+- Misleading CI regression checks.
+- Stale evidence uploads in the example workflow.
+- Duplicate documentation sections.
 
 ## 0.1.3
 
