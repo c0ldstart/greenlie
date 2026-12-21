@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.4 (unreleased)
+
+- Add explicit policy selection, quiet mode and configurable action evidence output.
+- Reject missing, malformed or contradictory phase evidence. Regenerate phase-free baselines from reviewed code.
+- Capture job exports, configuration and the effective policy before pytest starts.
+- Track nested pytest configuration and local actions. Warn about unknown policy keys and broad wildcards.
+- Use temporary directories for trusted inputs and fresh reports in the pull request example.
+- Pin workflow actions to commit SHAs and exercise pytest 7, 8 and 9 in CI.
+- Require the expected skip finding in the action smoke test.
+
 ## 0.1.3
 
 ### Added

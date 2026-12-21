@@ -210,3 +210,22 @@ def test_snapshot_escapes_baseline_path(capsys, monkeypatch, tmp_path):
     out = capsys.readouterr().out
     assert "\x1b" not in out
     assert r"\x3a\x3awarning::x" in out
+
+
+def test_policy_and_quiet_run(tmp_path):
+    test = tmp_path / "test_example.py"
+    test.write_text("def test_keep(): print('raw-output-marker')\ndef test_removed(): pass\n")
+    assert run(tmp_path, "snapshot", "--", "-s").returncode == 0
+    test.write_text("def test_keep(): print('raw-output-marker')\n")
+    (tmp_path / ".greenlie/config.json").write_text('{"allow_missing":["*"]}')
+    (tmp_path / "trusted.json").write_text("{}")
+    assert run(tmp_path, "check").returncode == 0
+    assert run(tmp_path, "check", "--policy", "missing.json").returncode == 2
+    result = run(tmp_path, "check", "--policy", "trusted.json", "--quiet-run")
+    assert result.returncode == 1 and "MISSING_TEST" in result.stdout
+    assert "raw-output-marker" not in result.stdout + result.stderr
+    current = tmp_path / ".greenlie/current.json"
+    data = json.loads(current.read_text())
+    del data["tests"]["test_example.py::test_keep"]["phases"]
+    current.write_text(json.dumps(data))
+    assert run(tmp_path, "diff").returncode == 2

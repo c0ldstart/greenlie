@@ -53,4 +53,3 @@ Tests and plugins may access environment variables, files, and network resources
 ## Thank You
 
 Responsible security reports help keep GreenLie and its users safe. Thank you for contributing to the security of the project.
-```

@@ -149,12 +149,12 @@ def main(argv=None):
             raise ValueError(f"Baseline not found: {opts.baseline}. "
                              "Create a reviewed baseline with greenlie snapshot or use --baseline.")
         base = validate(read_json(opts.baseline))
-        if opts.policy and not Path(opts.policy).is_file():
+        if opts.policy is not None and not Path(opts.policy).is_file():
             raise ValueError(f"Policy not found: {opts.policy}")
         allow_missing, allow_nonpassing = policy(opts.policy or CONFIG)
         if opts.command == "check":
             current = collect(base["args"] if pytest_args is None else pytest_args,
-                              opts.timeout, opts.jobs_json, opts.quiet_run)
+                              opts.timeout, opts.jobs_json, opts.quiet_run, opts.policy)
             write_json(opts.output, current)
         else:
             if not Path(opts.current).is_file():

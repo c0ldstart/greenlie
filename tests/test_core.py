@@ -8,7 +8,9 @@ from greenlie.core import compare, config_hashes, integrity, load_jobs, validate
 
 def evidence(tests=None, jobs=None):
     return {"schema": 1, "args": [], "pytest_exit": 0, "collection_errors": [],
-            "tests": {k: {"outcome": v} for k, v in (tests or {"test.py::test_a": "passed"}).items()},
+            "tests": {k: {"outcome": v, "phases": {} if v == "incomplete" else
+                          {"setup": ["passed"], "call": [v], "teardown": ["passed"]}}
+                      for k, v in (tests or {"test.py::test_a": "passed"}).items()},
             "configs": {}, "jobs": jobs}
 
 
@@ -157,3 +159,39 @@ def test_validate_rejects_malformed_phases():
     run["tests"]["test.py::test_a"]["phases"] = {"setup": "passed"}
     with pytest.raises(ValueError, match="Invalid test phase evidence"):
         validate(run)
+
+
+@pytest.mark.parametrize("change", [
+    {"call": ["unknown"]}, {"call": ["passed", "passed"]}, {"extra": ["passed"]},
+    {"setup": ["skipped"]}, {"teardown": ["xpass"]}, {"call": []},
+])
+def test_invalid_phase_sequences(change):
+    run = evidence()
+    run["tests"]["test.py::test_a"]["phases"].update(change)
+    with pytest.raises(ValueError):
+        validate(run)
+
+
+def test_missing_phases_rejected():
+    run = evidence()
+    del run["tests"]["test.py::test_a"]["phases"]
+    with pytest.raises(ValueError, match="phase"):
+        validate(run)
+
+
+def test_inputs_frozen_before_pytest(tmp_path, monkeypatch):
+    from greenlie.core import collect
+
+    monkeypatch.chdir(tmp_path)
+    write_json("jobs.json", [{"name": "build", "conclusion": "success"}])
+    write_json("trusted.json", {})
+    write_json(".greenlie/config.json", {"allow_missing": ["*"]})
+    original = config_hashes("trusted.json")
+    assert original != config_hashes()
+    (tmp_path / "test_run.py").write_text(
+        "from pathlib import Path\ndef test_changes():\n"
+        "    Path('jobs.json').write_text('[]')\n"
+        "    Path('pytest.ini').write_text('[pytest]')\n")
+    run = collect(["-q"], 30, "jobs.json", policy_path="trusted.json")
+    assert run["pytest_exit"] == 0
+    assert run["configs"] == original and run["jobs"] == {"build": "success"}
