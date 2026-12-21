@@ -1,0 +1,21 @@
+name: GreenLie integrity
+description: Compare pytest execution against a reviewed baseline
+inputs:
+  baseline:
+    description: Path to a trusted GreenLie baseline JSON
+    default: .greenlie/baseline.json
+  report:
+    description: Path for JSON report
+    default: .greenlie/report.json
+runs:
+  using: composite
+  steps:
+    - name: Install GreenLie
+      shell: bash
+      run: python -m pip install "$GITHUB_ACTION_PATH"
+    - name: Verify test execution
+      shell: bash
+      env:
+        GREENLIE_BASELINE: ${{ inputs.baseline }}
+        GREENLIE_REPORT: ${{ inputs.report }}
+      run: python -m greenlie check --baseline "$GREENLIE_BASELINE" --report-json "$GREENLIE_REPORT"

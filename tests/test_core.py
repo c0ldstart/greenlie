@@ -1,0 +1,111 @@
+from copy import deepcopy
+
+import pytest
+
+from greenlie.collector import Collector
+from greenlie.core import compare, integrity, load_jobs, validate, write_json
+
+
+def evidence(tests=None, jobs=None):
+    return {"schema": 1, "args": [], "pytest_exit": 0, "collection_errors": [],
+            "tests": {k: {"outcome": v} for k, v in (tests or {"test.py::test_a": "passed"}).items()},
+            "configs": {}, "jobs": jobs}
+
+
+def rules(findings):
+    return {r for _, r, _ in findings}
+
+
+def test_healthy():
+    assert compare(evidence(), evidence()) == []
+
+
+def test_same_count_replacement():
+    assert "MISSING_TEST" in rules(compare(evidence(), evidence({"test.py::test_b": "passed"})))
+
+
+def test_new_skip_and_xfail():
+    base = evidence({"a": "passed", "b": "passed", "c": "passed"})
+    current = evidence({"a": "passed", "b": "skipped", "c": "xfail"})
+    assert sum(r == "NEW_NONPASSING" for _, r, _ in compare(base, current)) == 2
+
+
+def test_existing_skip_allowed():
+    run = evidence({"a": "passed", "b": "skipped"})
+    assert compare(run, run) == []
+
+
+def test_allowlists():
+    base = evidence({"a": "passed", "b": "passed", "c": "passed"})
+    current = evidence({"a": "passed", "c": "skipped"})
+    assert compare(base, current, ["b"], ["c"]) == []
+
+
+def test_pytest_exit_and_incomplete():
+    current = evidence({"a": "incomplete"})
+    current["pytest_exit"] = 1
+    assert {"PYTEST_EXIT", "UNHEALTHY_TEST", "NO_PASSES"} <= rules(integrity(current))
+
+
+def test_config_drift():
+    base = evidence()
+    current = deepcopy(base)
+    current["configs"]["pytest.ini"] = "changed"
+    assert compare(base, current) == [("warning", "CONFIG_CHANGED", "pytest.ini")]
+
+
+def test_changed_args():
+    current = evidence()
+    current["args"] = ["-k", "one"]
+    assert "ARGS_CHANGED" in rules(compare(evidence(), current))
+
+
+def test_missing_matrix_job_and_skip():
+    base = evidence(jobs={"python 3.11": "success", "python 3.12": "success"})
+    current = evidence(jobs={"python 3.11": "skipped"})
+    assert {"MISSING_JOB", "JOB_REGRESSION"} <= rules(compare(base, current))
+
+
+def test_job_evidence_missing():
+    assert "MISSING_JOB_EVIDENCE" in rules(compare(evidence(jobs={"a": "success"}), evidence()))
+
+
+def test_jobs_truncated(tmp_path):
+    path = tmp_path / "jobs.json"
+    write_json(path, {"total_count": 2, "jobs": [{"name": "one", "conclusion": "success"}]})
+    with pytest.raises(ValueError):
+        load_jobs(path)
+
+
+def test_bad_schema():
+    with pytest.raises(ValueError):
+        validate({"schema": 99})
+
+
+def test_collector_requires_setup_call_teardown():
+    collector = Collector()
+    collector.tests = {"a": {"setup": ["passed"], "call": ["passed"]},
+                       "b": {"setup": ["passed"], "call": ["passed"], "teardown": ["failed"]}}
+    assert collector.result()["a"]["outcome"] == "incomplete"
+    assert collector.result()["b"]["outcome"] == "failed"
+
+
+def test_new_skipped_job():
+    assert "NEW_NONPASSING_JOB" in rules(compare(
+        evidence(jobs={"a": "success"}),
+        evidence(jobs={"a": "success", "b": "skipped"})))
+
+
+def test_literal_parameter_allowlist():
+    base = evidence({"a": "passed", "test[b]": "passed", "testb": "passed"})
+    current = evidence({"a": "passed"})
+    assert compare(base, current, ["test[b]"]) == [("error", "MISSING_TEST", "testb")]
+    assert not compare(base, current, ["test*"])
+
+
+@pytest.mark.parametrize("field,value", [("pytest_exit", False), ("collection_errors", [5])])
+def test_malformed_evidence(field, value):
+    run = evidence()
+    run[field] = value
+    with pytest.raises(ValueError):
+        validate(run)
