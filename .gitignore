@@ -5,8 +5,6 @@ __pycache__/
 *.egg-info/
 build/
 dist/
-.greenlie/current.json
-.greenlie/report.json
 
 # Local logs and credentials
 *.log
@@ -18,3 +16,29 @@ dist/
 *.pem
 credentials.json
 service-account*.json
+.envrc
+.netrc
+_netrc
+.pypirc
+pip.conf
+pip.ini
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+id_ecdsa
+.aws/
+.ssh/
+secrets.json
+secrets.yaml
+secrets.yml
+
+# Raw CI exports and local evidence
+baseline-jobs.json
+current-jobs.json
+.greenlie-smoke/
+.greenlie/*.json
+!.greenlie/baseline.json
+!.greenlie/config.json

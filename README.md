@@ -152,6 +152,8 @@ GreenLie is designed to run locally and in CI without telemetry, AI services or 
 - Use read only GitHub Actions permissions where possible.
 - Never expose privileged credentials to untrusted pull requests.
 - Keep secrets out of test IDs, pytest arguments and reports.
+- Review baseline files before committing them. They include pytest arguments and test IDs.
+- The example workflow keeps evidence on the runner by default. Set the repository variable `GREENLIE_UPLOAD_REPORT` to `true` to upload only the JSON report for seven days.
 - Review logs and artifacts before sharing them.
 - Pin GitHub Actions to reviewed commit SHAs.
 
