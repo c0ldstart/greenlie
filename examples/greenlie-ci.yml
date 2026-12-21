@@ -19,17 +19,24 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -e .
       - name: Obtain baseline and policy from the trusted base commit
+        id: trusted
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          mkdir -p .greenlie
-          git show "$BASE_SHA:.greenlie/baseline.json" > .greenlie/baseline.json
-          git show "$BASE_SHA:.greenlie/config.json" > .greenlie/config.json
+          trusted_dir="$(mktemp -d "$RUNNER_TEMP/greenlie-trusted.XXXXXX")"
+          git show "$BASE_SHA:.greenlie/baseline.json" > "$trusted_dir/baseline.json"
+          if git cat-file -e "$BASE_SHA:.greenlie/config.json" 2>/dev/null; then
+            git show "$BASE_SHA:.greenlie/config.json" > "$trusted_dir/config.json"
+          else
+            printf '%s\n' '{"allow_missing":[],"allow_nonpassing":[]}' > "$trusted_dir/config.json"
+          fi
+          echo "baseline=$trusted_dir/baseline.json" >> "$GITHUB_OUTPUT"
+          echo "policy=$trusted_dir/config.json" >> "$GITHUB_OUTPUT"
       - uses: c0ldstart/greenlie@<reviewed-commit-sha>
         with:
-          baseline: .greenlie/baseline.json
+          baseline: ${{ steps.trusted.outputs.baseline }}
           report: .greenlie/report.json
-          policy: .greenlie/config.json
+          policy: ${{ steps.trusted.outputs.policy }}
           quiet-run: 'true'
       - uses: actions/upload-artifact@v4
         if: always()
