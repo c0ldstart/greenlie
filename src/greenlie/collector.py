@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -49,6 +50,8 @@ class Collector:
 def main():
     import pytest
 
+    # Match python -m pytest's project import path after loading the runner.
+    sys.path.insert(0, os.getcwd())
     output, *args = sys.argv[1:]
     plugin = Collector()
     code = int(pytest.main(args, plugins=[plugin]))

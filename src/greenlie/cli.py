@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -11,6 +12,12 @@ from .core import collect, compare, counts, integrity, read_json, validate, writ
 
 DEFAULT = ".greenlie/baseline.json"
 CONFIG = ".greenlie/config.json"
+
+
+def printable(value):
+    # Test IDs and job names can contain terminal or workflow command controls.
+    text = "".join(c if c.isprintable() else ascii(c)[1:-1] for c in str(value))
+    return re.sub(r"::(?=[\w-]+(?: |::))", r"\\x3a\\x3a", text).replace("##[", r"\x23#[")
 
 
 def parser():
@@ -74,7 +81,7 @@ def show(findings, base, current, path=None):
     print(f"Findings: {errors} error{'s' if errors != 1 else ''}, "
           f"{warnings} warning{'s' if warnings != 1 else ''}")
     for level, rule, detail in findings:
-        print(f"[{level.upper()}] {rule}: {detail}")
+        print(f"[{level.upper()}] {rule}: {printable(detail)}")
     if not findings:
         print("No integrity regressions detected.")
     print("-" * 42)
@@ -150,5 +157,5 @@ def main(argv=None):
               "Review the run or increase --timeout.", file=sys.stderr)
         return 2
     except (OSError, ValueError, TypeError, KeyError) as error:
-        print(f"greenlie: {error}", file=sys.stderr)
+        print(f"greenlie: {printable(error)}", file=sys.stderr)
         return 2
