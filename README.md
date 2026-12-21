@@ -169,10 +169,11 @@ See [CHANGELOG](CHANGELOG.md) for release history, new features, improvements, b
 
 ### Recent releases
 
-- **v0.1.3** — GitHub Marketplace preparation, security improvements, trusted policies and quiet mode.
+- **v0.1.3** — Security improvements, trusted policies and quiet mode.
 - **v0.1.2** — Improved CI reports, diagnostics and terminal output.
 - **v0.1.1** — Initial release with pytest baseline comparison and GitHub Actions integration.
-```  
+
+## Security
 
 ### Reporting vulnerabilities
 
