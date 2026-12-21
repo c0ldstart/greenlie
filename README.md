@@ -152,16 +152,59 @@ GreenLie currently supports serial pytest runs. It doesn't measure code coverage
 
 ## Security and privacy
 
-- Pytest, plugins, dependency installation and project code can access the runner environment and network. GreenLie does not sandbox them. Avoid privileged credentials and `pull_request_target` when running pull request code.
-- GreenLie does not send telemetry or call the GitHub API. Package installation may contact a package index. Tests and plugins may make their own network requests.
-- Evidence includes test IDs, pytest arguments, configuration hashes and optional job names and conclusions. Pytest output can contain captured logs and secrets. Review logs and artifacts before sharing them, and never put credentials in arguments or test IDs.
-- A baseline is only as trustworthy as its source. Review changes to baselines, policies and workflows. GreenLie cannot prove that hostile test code or a compromised runner reported honestly.
+## Security and privacy
 
-Use `greenlie check --policy /path/to/trusted/config.json` to select a policy outside the working tree. The default policy is optional. Keep the selected file under trusted control. The action accepts a `policy` input.
+GreenLie is designed to run locally and in CI without telemetry, AI services or API keys.
 
-Use `greenlie check --quiet-run` or the action's `quiet-run: 'true'` input to suppress raw pytest output. GreenLie still prints findings and writes evidence containing test IDs and arguments. Review those files before sharing.
+### Security practices
 
-The package currently accepts pytest 7 through 9. Use read-only workflow permissions for pull request checks and avoid passing secrets to test processes.
+- Keep baselines and policies under trusted control.
+- Review changes to baselines, policies and workflows.
+- Use read only GitHub Actions permissions where possible.
+- Never expose privileged credentials to untrusted pull requests.
+- Keep secrets out of test IDs, pytest arguments and reports.
+- Review logs and artifacts before sharing them.
+- Pin GitHub Actions to reviewed commit SHAs.
+
+### Trusted policies
+
+Select a policy from a trusted location.
+
+```bash
+greenlie check --policy /path/to/trusted/config.json
+```
+
+The default policy is `.greenlie/config.json`. Explicit policy paths must exist.
+
+### Quiet mode
+
+Suppress raw pytest output.
+
+```bash
+greenlie check --quiet-run
+```
+
+Quiet mode still produces findings and JSON evidence. These can contain sensitive information.
+
+### GitHub Actions
+
+The updated action supports trusted policies and quiet mode.
+
+
+### Security limitations
+
+- Tests, plugins and dependency installation can execute code with runner permissions.
+- Tests and plugins may access environment variables and the network.
+- GreenLie does not sandbox test processes.
+- A compromised runner or hostile test process can alter evidence.
+- Configuration changes generate warnings and require human review.
+- Git ignore rules do not protect files already tracked by Git.
+
+### Reporting vulnerabilities
+
+Please report security issues privately. Do not disclose vulnerability details publicly.
+
+See [SECURITY](SECURITY.md) for reporting instructions.
 
 ## Changelog
 
@@ -173,13 +216,6 @@ See [CHANGELOG](CHANGELOG.md) for release history, new features, improvements, b
 - **v0.1.2** — Improved CI reports, diagnostics and terminal output.
 - **v0.1.1** — Initial release with pytest baseline comparison and GitHub Actions integration.
 
-## Security
-
-### Reporting vulnerabilities
-
-Please report security issues privately. Do not disclose vulnerability details publicly.
-
-See [SECURITY](SECURITY.md) for reporting instructions.
 
 ## Contributing
 
