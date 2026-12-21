@@ -3,6 +3,7 @@ from __future__ import annotations
 import fnmatch
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -10,7 +11,12 @@ from pathlib import Path
 
 SCHEMA = 1
 OUTCOMES = {"passed", "skipped", "xfail", "xpass", "failed", "incomplete"}
-CONFIGS = ("pytest.ini", ".pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini", "conftest.py", "action.yml")
+CONFIGS = (
+    "pytest.ini", ".pytest.ini", "pytest.toml", ".pytest.toml",
+    "pyproject.toml", "setup.cfg", "tox.ini", "conftest.py", "action.yml",
+    ".greenlie/config.json",
+)
+SKIP_DIRS = {".git", ".venv", "venv", ".tox", ".nox", "__pycache__", "build", "dist", "node_modules", ".pytest_cache"}
 
 
 def read_json(path):
@@ -58,8 +64,17 @@ def load_jobs(path):
 
 def config_hashes():
     paths = {Path(p) for p in CONFIGS if Path(p).is_file()}
-    for pattern in (".github/workflows/*.yml", ".github/workflows/*.yaml"):
-        paths.update(Path(".").glob(pattern))
+    for pattern in (
+        ".github/workflows/*.yml", ".github/workflows/*.yaml",
+        ".github/actions/*/action.yml", ".github/actions/*/action.yaml",
+    ):
+        paths.update(p for p in Path(".").glob(pattern) if p.is_file())
+    for root, dirs, files in os.walk("."):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not d.endswith(".egg-info")]
+        if "conftest.py" in files:
+            candidate = Path(root) / "conftest.py"
+            if candidate.is_file():
+                paths.add(candidate)
     return {p.as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
 
 

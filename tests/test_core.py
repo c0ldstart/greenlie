@@ -3,7 +3,7 @@ from copy import deepcopy
 import pytest
 
 from greenlie.collector import Collector
-from greenlie.core import compare, integrity, load_jobs, validate, write_json
+from greenlie.core import compare, config_hashes, integrity, load_jobs, validate, write_json
 
 
 def evidence(tests=None, jobs=None):
@@ -109,3 +109,27 @@ def test_malformed_evidence(field, value):
     run[field] = value
     with pytest.raises(ValueError):
         validate(run)
+
+
+def test_config_hashes_tracks_nested_and_new_configs(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    for rel in (
+        "pytest.toml",
+        "conftest.py",
+        "tests/conftest.py",
+        ".greenlie/config.json",
+        ".github/actions/local/action.yml",
+        ".venv/conftest.py",
+    ):
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("# test\n", encoding="utf-8")
+    (tmp_path / ".github/workflows/fake.yml").mkdir(parents=True)
+    hashes = config_hashes()
+    assert set(hashes) == {
+        ".github/actions/local/action.yml",
+        ".greenlie/config.json",
+        "conftest.py",
+        "pytest.toml",
+        "tests/conftest.py",
+    }
