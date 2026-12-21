@@ -11,6 +11,12 @@ inputs:
   report:
     description: Path for JSON report
     default: .greenlie/report.json
+  policy:
+    description: Path to the trusted policy JSON
+    default: .greenlie/config.json
+  quiet-run:
+    description: Suppress raw pytest output when set to true
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -18,10 +24,15 @@ runs:
       shell: bash
       run: |
         python -I -m pip install --no-deps --force-reinstall "$GITHUB_ACTION_PATH"
-        python -I -m pip install 'pytest>=7'
+        python -I -m pip install 'pytest>=7,<10'
     - name: Verify test execution
       shell: bash
       env:
         GREENLIE_BASELINE: ${{ inputs.baseline }}
         GREENLIE_REPORT: ${{ inputs.report }}
-      run: python -I -m greenlie check --baseline "$GREENLIE_BASELINE" --report-json "$GREENLIE_REPORT"
+        GREENLIE_POLICY: ${{ inputs.policy }}
+        GREENLIE_QUIET: ${{ inputs.quiet-run }}
+      run: |
+        args=()
+        if [[ "$GREENLIE_QUIET" == "true" ]]; then args+=(--quiet-run); fi
+        python -I -m greenlie check --baseline "$GREENLIE_BASELINE" --policy "$GREENLIE_POLICY" --report-json "$GREENLIE_REPORT" "${args[@]}"
