@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="greenlie-logo.png" alt="GreenLie Logo" width="200">
+  <img src=".assets/greenlie-logo.png" alt="GreenLie Logo" width="200">
 </p>
 
 <h1 align="center">GreenLie</h1>
