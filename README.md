@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/greenlie-logo.png" alt="GreenLie Logo" width="150">
+  <img src="https://raw.githubusercontent.com/c0ldstart/greenlie/598bb578e630f2a427d89703e0db9f3d04feb525/assets/greenlie-logo.png" alt="GreenLie chameleon" width="150">
 </p>
 
 <h1 align="center">GreenLie</h1>
@@ -10,7 +10,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.10%2B-89B4FA?style=flat-square&labelColor=1E1E2E&logo=python&logoColor=89B4FA" alt="Python">
   <img src="https://img.shields.io/badge/License-MIT-A6E3A1?style=flat-square&labelColor=1E1E2E" alt="License">
-  <img src="https://img.shields.io/badge/Version-v0.1.4-CBA6F7?style=flat-square&labelColor=1E1E2E" alt="Version">
+  <img src="https://img.shields.io/badge/Version-v0.1.5-CBA6F7?style=flat-square&labelColor=1E1E2E" alt="Version">
 </p>
 
 
@@ -27,7 +27,7 @@ GreenLie compares individual tests against a trusted baseline and flags unexpect
 ```text
 $ greenlie check
 
-GREENLIE v0.1.4 | CI integrity report
+GREENLIE v0.1.5 | CI integrity report
 ------------------------------------------
 Test results            Baseline   Current
 Recorded tests                 3         2
@@ -109,7 +109,24 @@ Use GreenLie alongside your existing tests to catch unexpected changes in execut
 
 This repository includes a [GitHub Actions example](examples/greenlie-ci.yml) and a [composite action](action.yml). Set up Python and install your project's test dependencies first. The action installs GreenLie and runs pytest using the baseline's saved arguments.
 
-Use the action from a reviewed commit SHA and obtain the baseline and policy from a trusted base commit. See the example for the `baseline` and `report` inputs. The action writes `.greenlie/current.json` and the configured JSON report. A regression fails the step.
+For a trusted checkout with a reviewed baseline, add this step after Python and your test dependencies are ready.
+
+```yaml
+- name: Verify pytest execution
+  uses: c0ldstart/greenlie@v0.1.5
+  with:
+    quiet-run: 'true'
+```
+
+For pull requests, use the [complete workflow](examples/greenlie-ci.yml) to load the baseline and policy from the base commit. Pin the action to a reviewed full commit SHA in production. A regression fails the step.
+
+| Input | Default | Purpose |
+| --- | --- | --- |
+| `baseline` | `.greenlie/baseline.json` | Reviewed baseline with saved pytest arguments |
+| `policy` | Empty | Use `.greenlie/config.json` if present. An explicit file must exist. |
+| `quiet-run` | `'false'` | Set to `'true'` to suppress raw pytest output |
+| `output` | `.greenlie/current.json` | Current test evidence |
+| `report` | `.greenlie/report.json` | JSON findings and verification status |
 
 You can also compare exported, completed job data:
 
@@ -188,7 +205,8 @@ See [CHANGELOG](CHANGELOG.md) for release history, new features, improvements, b
 
 ### Recent releases
 
-- **v0.1.4 (unreleased)** — Trusted policies, quiet mode and stricter evidence validation.
+- **v0.1.5** — Marketplace setup, portable action steps and input validation.
+- **v0.1.4** — Trusted policies, quiet mode and stricter evidence validation.
 - **v0.1.3** — Action branding, collector fixes and cross-platform CI.
 - **v0.1.2** — Improved CI reports, diagnostics and terminal output.
 - **v0.1.1** — Initial release with pytest baseline comparison and GitHub Actions integration.

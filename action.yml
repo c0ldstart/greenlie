@@ -1,8 +1,8 @@
 name: GreenLie integrity
-description: Compare pytest execution against a reviewed baseline
+description: Detect missing tests, unexpected skips and incomplete pytest runs against a reviewed baseline.
 author: c0ldstart
 branding:
-  icon: shield
+  icon: eye
   color: green
 inputs:
   baseline:
@@ -24,12 +24,14 @@ runs:
   using: composite
   steps:
     - name: Install GreenLie
-      shell: bash
+      shell: python -I {0}
       run: |
-        python -I -m pip install --no-deps --force-reinstall "$GITHUB_ACTION_PATH"
-        python -I -m pip install 'pytest>=7,<10'
+        import os
+        import subprocess
+        import sys
+        subprocess.check_call([sys.executable, "-I", "-m", "pip", "install", os.environ["GITHUB_ACTION_PATH"]])
     - name: Verify test execution
-      shell: bash
+      shell: python -I {0}
       env:
         GREENLIE_BASELINE: ${{ inputs.baseline }}
         GREENLIE_REPORT: ${{ inputs.report }}
@@ -37,7 +39,21 @@ runs:
         GREENLIE_POLICY: ${{ inputs.policy }}
         GREENLIE_QUIET: ${{ inputs.quiet-run }}
       run: |
-        args=()
-        if [[ -n "$GREENLIE_POLICY" ]]; then args+=("--policy=$GREENLIE_POLICY"); fi
-        if [[ "$GREENLIE_QUIET" == "true" ]]; then args+=(--quiet-run); fi
-        python -I -m greenlie check --baseline="$GREENLIE_BASELINE" --output="$GREENLIE_OUTPUT" --report-json="$GREENLIE_REPORT" "${args[@]}"
+        import os
+        from greenlie.cli import main
+
+        quiet = os.environ["GREENLIE_QUIET"].strip().lower()
+        if quiet not in ("true", "false"):
+            raise SystemExit("quiet-run must be true or false")
+        args = ["check"]
+        for option, key in (("baseline", "BASELINE"), ("output", "OUTPUT"), ("report-json", "REPORT")):
+            path = os.environ["GREENLIE_" + key]
+            if not path.strip():
+                raise SystemExit(f"{option} path cannot be empty")
+            args.append(f"--{option}={path}")
+        policy = os.environ["GREENLIE_POLICY"]
+        if policy:
+            args.append("--policy=" + policy)
+        if quiet == "true":
+            args.append("--quiet-run")
+        raise SystemExit(main(args))
