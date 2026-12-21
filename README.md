@@ -2,54 +2,110 @@
 
 **Your CI is green. But is it telling the truth?**
 
-GreenLie is a local-first Python CLI that compares actual pytest execution with a trusted baseline. It detects silent test removals, new skips and expected failures, incomplete executions, and optional CI job regressions. No LLM, API key, or telemetry.
+![Python](https://img.shields.io/badge/Python-3.10%2B-39FF14?style=plastic) ![License](https://img.shields.io/badge/License-MIT-39FF14?style=plastic) ![Pytest](https://img.shields.io/badge/Testing-pytest-39FF14?style=plastic) ![Telemetry](https://img.shields.io/badge/Telemetry-None-39FF14?style=plastic)
 
-## Install from source
+GreenLie is a Python CLI that catches silent test regressions. It checks whether the tests that ran successfully before are still running today.
 
-Requires Python 3.10+.
+No AI. No API keys. Just evidence.
+
+## Why GreenLie?
+
+Imagine your project has 150 tests. After a code change, 20 disappear and 5 are skipped. The remaining 125 pass, so CI can still show a green checkmark.
+
+GreenLie compares individual tests against a trusted baseline and flags unexpected changes.
+
+```text
+$ greenlie check
+
+GREENLIE | CI integrity report
+Baseline: 3 tests | Current: 2 tests
+Outcomes: passed=1, skipped=1
+
+[ERROR] MISSING_TEST: tests/test_auth.py::test_expired_token
+[ERROR] NEW_NONPASSING: tests/test_api.py::test_timeout: skipped
+
+pytest exit: 0
+GreenLie: FAILED
+```
+
+*Example output.*
+
+## Features
+
+- Detect missing, newly skipped and newly expected-failing tests.
+- Flag incomplete runs and unexpected passes.
+- Compare runs against a reviewed baseline.
+- Warn when tracked test or workflow configuration changes.
+- Audit missing or unsuccessful CI jobs using exported job data.
+- Allow intentional removals or skips through an explicit policy.
+- Export JSON reports for CI pipelines.
+
+## Installation
+
+Requires Python 3.10 or later. Clone or download this repository and open a terminal in its root:
 
 ```bash
 python -m pip install .
 ```
 
-Run in the root of your project, in the same environment you normally use to run pytest. Only run against trusted code: pytest imports and executes project code.
+## Quick Start
+
+In the Python environment and project directory where you normally run pytest:
 
 ```bash
 greenlie init
-greenlie snapshot -- -q tests/
+greenlie snapshot -- -q
 greenlie check
 ```
 
-Create the snapshot from a reviewed, healthy branch and commit `.greenlie/baseline.json` and `.greenlie/config.json`. By default, check reuses the exact pytest arguments from the baseline.
+1. Initialize the GreenLie configuration.
+2. Record a baseline from a healthy, reviewed version of your project.
+3. Check future changes against that baseline.
 
-Example (illustrative):
-
-```text
-GREENLIE | CI integrity report
-Baseline: 150 tests | Current: 130 tests
-Outcomes: passed=125, skipped=5
-[ERROR] MISSING_TEST: tests/test_auth.py::test_expired_token
-[ERROR] NEW_NONPASSING: tests/test_api.py::test_timeout: skipped
-pytest exit: 0
-GreenLie: FAILED
-```
+Commit the reviewed `.greenlie/baseline.json` and `.greenlie/config.json` files to version control. Don't automatically replace the baseline on an unreviewed pull request.
 
 ## Commands
 
-| Command | Behavior |
+| Command | Description |
 | --- | --- |
-| `greenlie init` | Write an empty policy |
-| `greenlie snapshot -- -q` | Run pytest and save healthy evidence |
-| `greenlie snapshot --force -- -q` | Replace a reviewed baseline explicitly |
-| `greenlie check` | Run and compare, save current evidence |
-| `greenlie diff` / `greenlie report` | Compare stored artifacts without running tests |
-| `greenlie check --report-json .greenlie/report.json` | Export machine-readable findings |
+| `greenlie init` | Create a configuration file. |
+| `greenlie snapshot` | Run tests and save a healthy baseline. |
+| `greenlie check` | Run tests and detect regressions. |
+| `greenlie diff` | Compare saved test results. |
+| `greenlie report` | Show saved integrity findings. |
 
-Pass `--baseline PATH` for a different trusted snapshot, `--output PATH` for current evidence, and `--timeout SECONDS` for execution limit. Exit codes: 0 verified, 1 integrity regression/unhealthy run, 2 invalid inputs or operational failure.
+Save a JSON report:
 
-## Intentional removals or skips
+```bash
+greenlie check --report-json .greenlie/report.json
+```
 
-Prefer reviewing and replacing the baseline in a dedicated change. For temporary exceptions use `.greenlie/config.json`:
+### Exit Codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Integrity verified |
+| `1` | Integrity regression or unhealthy run |
+| `2` | Invalid input or operational failure |
+
+## GitHub Actions
+
+Use GreenLie alongside your existing tests to catch unexpected changes in execution.
+
+This repository includes a [GitHub Actions example](examples/greenlie-ci.yml) and a [composite action](action.yml). Install GreenLie and your project dependencies first, and use the baseline and policy from a trusted base commit.
+
+You can also compare exported, completed job data:
+
+```bash
+greenlie snapshot --jobs-json baseline-jobs.json -- -q
+greenlie check --jobs-json current-jobs.json
+```
+
+Use complete job exports from comparable workflow runs with unique job names. No live GitHub API connection is required.
+
+## Intentional Changes
+
+Sometimes a test needs to be removed or skipped. Add an explicit exception to `.greenlie/config.json`:
 
 ```json
 {
@@ -58,33 +114,43 @@ Prefer reviewing and replacing the baseline in a dedicated change. For temporary
 }
 ```
 
-Entries support * and ? wildcards; brackets are literal so parametrized pytest IDs match correctly. Prefer exact IDs. Exceptions never suppress failed/incomplete executions or a nonzero pytest exit. A baseline can contain existing reviewed skips/xfails but must include at least one fully passing test.
+Exceptions do not hide failed or incomplete test executions. Prefer exact test IDs when adding exceptions.
 
-## CI job evidence (optional)
+## Limitations
 
-Export **completed jobs from a single workflow run/attempt**, with uniquely named matrix jobs. GreenLie accepts a full GitHub Jobs API JSON response or a flat array of job objects with `name` and `conclusion`. It checks that previously successful jobs still succeed, including matrix entries. Capture comparable exports with all pages; truncated responses and duplicate names are rejected.
+GreenLie currently supports serial pytest runs. It doesn't measure code coverage, verify assertion quality, or guarantee bug-free software.
 
-```bash
-greenlie snapshot --jobs-json baseline-jobs.json -- -q
-greenlie check --jobs-json current-jobs.json
-```
+It executes project code, so use it only on trusted projects, and keep secrets out of test IDs and shared reports.
 
-Job auditing is offline and optional. GreenLie does not automatically query GitHub or inspect a workflow before it finishes. See [the example workflow](examples/greenlie-ci.yml) for test integrity gating. A [composite action](action.yml) is included; after publishing this repository, consumers can reference its reviewed commit SHA instead of installing the CLI manually. Set up Python and the target project dependencies first. The workflow template assumes GreenLie is installed; for other projects install the GreenLie wheel separately.
+## Contributing
 
-## Trust model and limitations
+Contributions are welcome! Bug reports, feature ideas, tests and documentation improvements all help.
 
-- A baseline is evidence of an observed healthy run, not proof of correctness or expected assertions. Review the baseline, policy, workflow and tool version independently; never automatically rebaseline on a pull request.
-- Use a protected, trusted baseline/configuration in CI; untrusted project code can tamper with evidence or the runner. This is a regression guard, not a sandbox or adversarial attestation.
-- Compare the same environment and pytest selection; parameter IDs and renamed tests may require review. Run serial pytest, not xdist or rerun plugins. Only pytest is supported.
-- Existing expected skips/xfails are permitted, new ones flagged; non-strict XPASS fails the integrity check. Config file changes are warnings. Root config and GitHub workflow hashes are tracked; nested conftest files and arbitrary runtime configuration are not comprehensively audited.
-- Node IDs can include parameter values. Do not put secrets in test IDs or publish sensitive evidence.
-- No live GitHub job fetching, coverage analysis, assertion-quality analysis, or proof of all intended behavior. The project is an MVP, not a replacement for pytest.
-
-## Development
+1. Fork the repository and clone your fork.
+2. Create a branch for your change.
+3. Install the project in development mode and run the tests.
+4. Submit a pull request explaining what changed and why.
 
 ```bash
+git checkout -b fix/my-change
 python -m pip install -e .
 python -m pytest -q
 ```
 
-MIT licensed.
+Please keep changes focused and add tests for new behavior.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for more details.
+
+## License
+
+GreenLie is free and open-source software licensed under the [MIT License](LICENSE).
+
+---
+
+<p align="center">
+  <strong>Green doesn't mean clean.</strong>
+</p>
+
+<p align="center">
+  If you find GreenLie useful, consider giving the repository a star.
+</p>
