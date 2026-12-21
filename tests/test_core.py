@@ -133,3 +133,27 @@ def test_config_hashes_tracks_nested_and_new_configs(monkeypatch, tmp_path):
         "pytest.toml",
         "tests/conftest.py",
     }
+
+
+@pytest.mark.parametrize("configs", [{"pytest.ini": 123}, {1: "abc"}])
+def test_validate_rejects_invalid_config_map(configs):
+    run = evidence()
+    run["configs"] = configs
+    with pytest.raises(ValueError, match="Invalid config evidence"):
+        validate(run)
+
+
+def test_validate_rejects_outcome_phase_mismatch():
+    run = evidence()
+    run["tests"]["test.py::test_a"]["phases"] = {
+        "setup": ["passed"], "call": ["failed"], "teardown": ["passed"]
+    }
+    with pytest.raises(ValueError, match="disagrees with recorded phases"):
+        validate(run)
+
+
+def test_validate_rejects_malformed_phases():
+    run = evidence()
+    run["tests"]["test.py::test_a"]["phases"] = {"setup": "passed"}
+    with pytest.raises(ValueError, match="Invalid test phase evidence"):
+        validate(run)

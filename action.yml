@@ -36,6 +36,6 @@ runs:
         GREENLIE_QUIET: ${{ inputs.quiet-run }}
       run: |
         args=()
-        if [[ -n "$GREENLIE_POLICY" ]]; then args+=(--policy "$GREENLIE_POLICY"); fi
+        if [[ -n "$GREENLIE_POLICY" ]]; then args+=("--policy=$GREENLIE_POLICY"); fi
         if [[ "$GREENLIE_QUIET" == "true" ]]; then args+=(--quiet-run); fi
-        python -I -m greenlie check --baseline "$GREENLIE_BASELINE" --report-json "$GREENLIE_REPORT" "${args[@]}"
+        python -I -m greenlie check --baseline="$GREENLIE_BASELINE" --report-json="$GREENLIE_REPORT" "${args[@]}"

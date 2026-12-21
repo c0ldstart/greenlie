@@ -51,11 +51,17 @@ def policy(path=CONFIG):
     config = read_json(path)
     if not isinstance(config, dict):
         raise ValueError("Policy must be an object")
+    allowed_keys = ("allow_missing", "allow_nonpassing")
+    unknown = sorted(set(config) - set(allowed_keys))
+    if unknown:
+        print(f"greenlie: warning: ignoring unknown policy keys: {printable(', '.join(unknown))}", file=sys.stderr)
     result = []
-    for name in ("allow_missing", "allow_nonpassing"):
+    for name in allowed_keys:
         patterns = config.get(name, [])
         if not isinstance(patterns, list) or any(not isinstance(p, str) or not p for p in patterns):
             raise ValueError(f"{name} must be a list of nonempty strings")
+        if any(set(p) <= {"*", "?"} for p in patterns):
+            print(f"greenlie: warning: {name} contains a broad wildcard pattern", file=sys.stderr)
         result.append(patterns)
     return result
 
@@ -137,7 +143,7 @@ def main(argv=None):
             if findings:
                 return show(findings, run, run)
             write_json(opts.baseline, run)
-            print(f"Saved trusted baseline: {opts.baseline} ({len(run['tests'])} tests)")
+            print(f"Saved trusted baseline: {printable(opts.baseline)} ({len(run['tests'])} tests)")
             return 0
         if not Path(opts.baseline).is_file():
             raise ValueError(f"Baseline not found: {opts.baseline}. "

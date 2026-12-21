@@ -9,6 +9,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from .collector import classify_phases
+
 SCHEMA = 1
 OUTCOMES = {"passed", "skipped", "xfail", "xpass", "failed", "incomplete"}
 CONFIGS = (
@@ -106,10 +108,25 @@ def validate(data):
     if not isinstance(data.get("collection_errors"), list) or not all(isinstance(e, str) for e in data["collection_errors"]):
         raise ValueError("Missing collection errors.")
     tests = data.get("tests")
-    if not isinstance(tests, dict) or any(not isinstance(n, str) or not isinstance(v, dict)
-        or v.get("outcome") not in OUTCOMES for n, v in tests.items()):
+    if not isinstance(tests, dict):
         raise ValueError("Invalid test evidence.")
-    if not isinstance(data.get("configs"), dict):
+    for node, entry in tests.items():
+        if not isinstance(node, str) or not isinstance(entry, dict) or entry.get("outcome") not in OUTCOMES:
+            raise ValueError("Invalid test evidence.")
+        if "phases" in entry:
+            phases = entry["phases"]
+            if not isinstance(phases, dict) or any(
+                not isinstance(p, str) or not isinstance(states, list)
+                or not all(isinstance(s, str) for s in states)
+                for p, states in phases.items()
+            ):
+                raise ValueError("Invalid test phase evidence.")
+            if classify_phases(phases) != entry["outcome"]:
+                raise ValueError(f"Test outcome disagrees with recorded phases: {node}")
+    configs = data.get("configs")
+    if not isinstance(configs, dict) or any(
+        not isinstance(k, str) or not isinstance(v, str) for k, v in configs.items()
+    ):
         raise ValueError("Invalid config evidence.")
     if "jobs" not in data:
         raise ValueError("Missing jobs evidence field.")
