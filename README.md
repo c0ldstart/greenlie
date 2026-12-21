@@ -48,10 +48,12 @@ GreenLie: FAILED
 - Audit missing or unsuccessful CI jobs using exported job data.
 - Allow intentional removals or skips through an explicit policy.
 - Export JSON reports for CI pipelines.
+- Select a trusted policy with `--policy`.
+- Suppress raw pytest output with `--quiet-run`.
 
 ## Installation
 
-Requires Python 3.10 or later. Clone or download this repository and open a terminal in its root:
+Requires Python 3.10 or later and pytest 7 through 9. Clone or download this repository and open a terminal in its root:
 
 ```bash
 python -m pip install .
@@ -108,6 +110,29 @@ greenlie check --jobs-json current-jobs.json
 
 Use complete job exports from comparable workflow runs with unique job names. No live GitHub API connection is required.
 
+## Trusted policies and quiet mode
+
+Select a policy file from a trusted location. Explicit policy paths must exist.
+
+```bash
+greenlie check --policy /path/to/trusted/config.json --quiet-run
+```
+
+Quiet mode suppresses raw pytest output. Findings and JSON evidence may still contain sensitive test IDs and arguments.
+
+The GitHub Action also accepts `policy` and `quiet-run` inputs:
+
+```yaml
+- uses: c0ldstart/greenlie@<reviewed-commit-sha>
+  with:
+    baseline: .greenlie/baseline.json
+    policy: .greenlie/config.json
+    report: .greenlie/report.json
+    quiet-run: 'true'
+```
+
+Replace the SHA placeholder with a reviewed commit containing these updates.
+
 ## Intentional changes
 
 Sometimes a test needs to be removed or skipped. Add an explicit exception to `.greenlie/config.json`:
@@ -138,7 +163,7 @@ Use `greenlie check --quiet-run` or the action's `quiet-run: 'true'` input to su
 
 The package currently accepts pytest 7 through 9. Use read-only workflow permissions for pull request checks and avoid passing secrets to test processes.
 
-See [release notes](CHANGELOG.md) for changes in 0.1.3.
+See [CHANGELOG]](CHANGELOG.md) for changes in 0.1.3.
 
 ## Contributing
 
