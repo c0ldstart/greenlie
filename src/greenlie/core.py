@@ -3,14 +3,22 @@ from __future__ import annotations
 import fnmatch
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
+from .collector import classify_phases
+
 SCHEMA = 1
 OUTCOMES = {"passed", "skipped", "xfail", "xpass", "failed", "incomplete"}
-CONFIGS = ("pytest.ini", ".pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini", "conftest.py", "action.yml")
+CONFIGS = (
+    "pytest.ini", ".pytest.ini", "pytest.toml", ".pytest.toml",
+    "pyproject.toml", "setup.cfg", "tox.ini", "conftest.py", "action.yml",
+    ".greenlie/config.json",
+)
+SKIP_DIRS = {".git", ".venv", "venv", ".tox", ".nox", "__pycache__", "build", "dist", "node_modules", ".pytest_cache"}
 
 
 def read_json(path):
@@ -56,14 +64,30 @@ def load_jobs(path):
     return result
 
 
-def config_hashes():
+def config_hashes(policy_path=None):
     paths = {Path(p) for p in CONFIGS if Path(p).is_file()}
-    for pattern in (".github/workflows/*.yml", ".github/workflows/*.yaml"):
-        paths.update(Path(".").glob(pattern))
-    return {p.as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
+    if policy_path:
+        paths.discard(Path(".greenlie/config.json"))
+    for pattern in (
+        ".github/workflows/*.yml", ".github/workflows/*.yaml",
+        ".github/actions/*/action.yml", ".github/actions/*/action.yaml",
+    ):
+        paths.update(p for p in Path(".").glob(pattern) if p.is_file())
+    for root, dirs, files in os.walk("."):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not d.endswith(".egg-info")]
+        if "conftest.py" in files:
+            candidate = Path(root) / "conftest.py"
+            if candidate.is_file():
+                paths.add(candidate)
+    hashes = {p.as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
+    if policy_path:
+        hashes[".greenlie/config.json"] = hashlib.sha256(Path(policy_path).read_bytes()).hexdigest()
+    return hashes
 
 
-def collect(args, timeout, jobs_path=None, quiet=False):
+def collect(args, timeout, jobs_path=None, quiet=False, policy_path=None):
+    configs = config_hashes(policy_path)
+    jobs = load_jobs(jobs_path)
     # The in-process plugin captures node identifiers and all test phases.
     with tempfile.TemporaryDirectory(prefix="greenlie-") as directory:
         path = Path(directory) / "run.json"
@@ -74,15 +98,15 @@ def collect(args, timeout, jobs_path=None, quiet=False):
         if not path.is_file():
             raise ValueError(f"pytest did not produce evidence (exit {completed.returncode}). Is pytest installed?")
         data = read_json(path)
-        if data.get("pytest_exit") != completed.returncode:
+        if not isinstance(data, dict) or data.get("pytest_exit") != completed.returncode:
             raise ValueError("Runner exit status disagrees with recorded evidence.")
-    data.update(schema=SCHEMA, args=list(args), configs=config_hashes(), jobs=load_jobs(jobs_path))
+    data.update(schema=SCHEMA, args=list(args), configs=configs, jobs=jobs)
     validate(data)
     return data
 
 
 def validate(data):
-    if not isinstance(data, dict) or data.get("schema") != SCHEMA:
+    if not isinstance(data, dict) or type(data.get("schema")) is not int or data["schema"] != SCHEMA:
         raise ValueError("Unsupported or missing evidence schema.")
     if not isinstance(data.get("args"), list) or not all(isinstance(a, str) for a in data["args"]):
         raise ValueError("Invalid test arguments.")
@@ -91,10 +115,29 @@ def validate(data):
     if not isinstance(data.get("collection_errors"), list) or not all(isinstance(e, str) for e in data["collection_errors"]):
         raise ValueError("Missing collection errors.")
     tests = data.get("tests")
-    if not isinstance(tests, dict) or any(not isinstance(n, str) or not isinstance(v, dict)
-        or v.get("outcome") not in OUTCOMES for n, v in tests.items()):
+    if not isinstance(tests, dict):
         raise ValueError("Invalid test evidence.")
-    if not isinstance(data.get("configs"), dict):
+    for node, entry in tests.items():
+        if (not isinstance(node, str) or not node or not isinstance(entry, dict)
+                or not isinstance(entry.get("outcome"), str) or entry["outcome"] not in OUTCOMES):
+            raise ValueError("Invalid test evidence.")
+        phases = entry.get("phases")
+        if not isinstance(phases, dict) or any(
+            phase not in {"setup", "call", "teardown"} or not isinstance(states, list)
+            or len(states) != 1 or not isinstance(states[0], str)
+            or states[0] not in {"passed", "failed", "skipped", "xfail", "xpass"}
+            or (states[0] == "xpass" and phase != "call")
+            for phase, states in phases.items()
+        ):
+            raise ValueError("Invalid test phase evidence.")
+        if "call" in phases and phases.get("setup") != ["passed"]:
+            raise ValueError("Invalid call phase without passing setup.")
+        if classify_phases(phases) != entry["outcome"]:
+            raise ValueError(f"Test outcome disagrees with recorded phases: {node}")
+    configs = data.get("configs")
+    if not isinstance(configs, dict) or any(
+        not isinstance(k, str) or not isinstance(v, str) for k, v in configs.items()
+    ):
         raise ValueError("Invalid config evidence.")
     if "jobs" not in data:
         raise ValueError("Missing jobs evidence field.")

@@ -11,6 +11,9 @@ inputs:
   report:
     description: Path for JSON report
     default: .greenlie/report.json
+  output:
+    description: Path for current test evidence
+    default: .greenlie/current.json
   policy:
     description: Path to the trusted policy JSON (uses .greenlie/config.json if present when unset)
     default: ''
@@ -30,10 +33,11 @@ runs:
       env:
         GREENLIE_BASELINE: ${{ inputs.baseline }}
         GREENLIE_REPORT: ${{ inputs.report }}
+        GREENLIE_OUTPUT: ${{ inputs.output }}
         GREENLIE_POLICY: ${{ inputs.policy }}
         GREENLIE_QUIET: ${{ inputs.quiet-run }}
       run: |
         args=()
-        if [[ -n "$GREENLIE_POLICY" ]]; then args+=(--policy "$GREENLIE_POLICY"); fi
+        if [[ -n "$GREENLIE_POLICY" ]]; then args+=("--policy=$GREENLIE_POLICY"); fi
         if [[ "$GREENLIE_QUIET" == "true" ]]; then args+=(--quiet-run); fi
-        python -I -m greenlie check --baseline "$GREENLIE_BASELINE" --report-json "$GREENLIE_REPORT" "${args[@]}"
+        python -I -m greenlie check --baseline="$GREENLIE_BASELINE" --output="$GREENLIE_OUTPUT" --report-json="$GREENLIE_REPORT" "${args[@]}"

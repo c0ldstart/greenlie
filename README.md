@@ -17,7 +17,7 @@ GreenLie compares individual tests against a trusted baseline and flags unexpect
 ```text
 $ greenlie check
 
-GREENLIE v0.1.3 | CI integrity report
+GREENLIE v0.1.4 | CI integrity report
 ------------------------------------------
 Test results            Baseline   Current
 Recorded tests                 3         2
@@ -120,18 +120,9 @@ greenlie check --policy /path/to/trusted/config.json --quiet-run
 
 Quiet mode suppresses raw pytest output. Findings and JSON evidence may still contain sensitive test IDs and arguments.
 
-The GitHub Action also accepts `policy` and `quiet-run` inputs:
+The action accepts `policy` and `quiet-run`. For pull requests, follow the [workflow example](examples/greenlie-ci.yml) to read both trusted files from the base commit. If that commit has no policy, the example uses an empty policy. It stores fresh evidence in a temporary directory using the `output` and `report` inputs.
 
-```yaml
-- uses: c0ldstart/greenlie@<reviewed-commit-sha>
-  with:
-    baseline: .greenlie/baseline.json
-    policy: .greenlie/config.json
-    report: .greenlie/report.json
-    quiet-run: 'true'
-```
-
-Replace the SHA placeholder with a reviewed commit containing these updates.
+Saved test records must include pytest phase data. If an older tool omitted phases, regenerate the baseline from the reviewed source.
 
 ## Intentional changes
 
@@ -152,8 +143,6 @@ GreenLie currently supports serial pytest runs. It doesn't measure code coverage
 
 ## Security and privacy
 
-## Security and privacy
-
 GreenLie is designed to run locally and in CI without telemetry, AI services or API keys.
 
 ### Security practices
@@ -165,31 +154,6 @@ GreenLie is designed to run locally and in CI without telemetry, AI services or 
 - Keep secrets out of test IDs, pytest arguments and reports.
 - Review logs and artifacts before sharing them.
 - Pin GitHub Actions to reviewed commit SHAs.
-
-### Trusted policies
-
-Select a policy from a trusted location.
-
-```bash
-greenlie check --policy /path/to/trusted/config.json
-```
-
-The default policy is `.greenlie/config.json`. Explicit policy paths must exist.
-
-### Quiet mode
-
-Suppress raw pytest output.
-
-```bash
-greenlie check --quiet-run
-```
-
-Quiet mode still produces findings and JSON evidence. These can contain sensitive information.
-
-### GitHub Actions
-
-The updated action supports trusted policies and quiet mode.
-
 
 ### Security limitations
 
@@ -212,7 +176,8 @@ See [CHANGELOG](CHANGELOG.md) for release history, new features, improvements, b
 
 ### Recent releases
 
-- **v0.1.3** — Security improvements, trusted policies and quiet mode.
+- **v0.1.4 (unreleased)** — Trusted policies, quiet mode and stricter evidence validation.
+- **v0.1.3** — Action branding, collector fixes and cross-platform CI.
 - **v0.1.2** — Improved CI reports, diagnostics and terminal output.
 - **v0.1.1** — Initial release with pytest baseline comparison and GitHub Actions integration.
 

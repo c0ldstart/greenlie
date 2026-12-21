@@ -178,3 +178,54 @@ def test_collector_does_not_import_project_greenlie(monkeypatch, tmp_path):
     (tmp_path / "greenlie.py").write_text("raise RuntimeError('shadowed')\n")
     (tmp_path / "test_example.py").write_text("def test_a(): pass\n")
     assert collect(["-q"], 30)["tests"]["test_example.py::test_a"]["outcome"] == "passed"
+
+
+def test_policy_warns_on_unknown_keys_and_broad_wildcards(capsys, tmp_path):
+    from greenlie.cli import policy
+
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps({
+        "allow_missing": ["*"],
+        "allow_nonpassing": ["tests/test_a.py::test_x"],
+        "unknown_key": True,
+    }))
+    allow_missing, allow_nonpassing = policy(config)
+    err = capsys.readouterr().err
+    assert allow_missing == ["*"]
+    assert allow_nonpassing == ["tests/test_a.py::test_x"]
+    assert "ignoring unknown policy keys: unknown_key" in err
+    assert "allow_missing contains a broad wildcard pattern" in err
+
+
+def test_snapshot_escapes_baseline_path(capsys, monkeypatch, tmp_path):
+    from greenlie import cli
+
+    monkeypatch.setattr(cli, "collect", lambda *args: {
+        "schema": 1, "args": [], "pytest_exit": 0, "collection_errors": [],
+        "tests": {"a": {"outcome": "passed"}}, "configs": {}, "jobs": None,
+    })
+    monkeypatch.setattr(cli, "write_json", lambda path, data: None)
+    baseline = tmp_path / "b\x1b[31m::warning::x"
+    assert cli.main(["snapshot", "--baseline", str(baseline)]) == 0
+    out = capsys.readouterr().out
+    assert "\x1b" not in out
+    assert r"\x3a\x3awarning::x" in out
+
+
+def test_policy_and_quiet_run(tmp_path):
+    test = tmp_path / "test_example.py"
+    test.write_text("def test_keep(): print('raw-output-marker')\ndef test_removed(): pass\n")
+    assert run(tmp_path, "snapshot", "--", "-s").returncode == 0
+    test.write_text("def test_keep(): print('raw-output-marker')\n")
+    (tmp_path / ".greenlie/config.json").write_text('{"allow_missing":["*"]}')
+    (tmp_path / "trusted.json").write_text("{}")
+    assert run(tmp_path, "check").returncode == 0
+    assert run(tmp_path, "check", "--policy", "missing.json").returncode == 2
+    result = run(tmp_path, "check", "--policy", "trusted.json", "--quiet-run")
+    assert result.returncode == 1 and "MISSING_TEST" in result.stdout
+    assert "raw-output-marker" not in result.stdout + result.stderr
+    current = tmp_path / ".greenlie/current.json"
+    data = json.loads(current.read_text())
+    del data["tests"]["test_example.py::test_keep"]["phases"]
+    current.write_text(json.dumps(data))
+    assert run(tmp_path, "diff").returncode == 2

@@ -7,6 +7,26 @@ import sys
 from pathlib import Path
 
 
+def classify_phases(phases):
+    states = [state for values in phases.values() for state in values]
+    setup = phases.get("setup", [])
+    complete = (len(setup) == 1 and len(phases.get("teardown", [])) == 1
+                and (setup != ["passed"] or len(phases.get("call", [])) == 1))
+    if "failed" in states:
+        return "failed"
+    if not complete:
+        return "incomplete"
+    if "xpass" in states:
+        return "xpass"
+    if "xfail" in states:
+        return "xfail"
+    if "skipped" in states:
+        return "skipped"
+    if all(phases.get(p) == ["passed"] for p in ("setup", "call", "teardown")):
+        return "passed"
+    return "incomplete"
+
+
 class Collector:
     def __init__(self):
         self.tests = {}
@@ -28,28 +48,8 @@ class Collector:
         phases.setdefault(report.when, []).append(state)
 
     def result(self):
-        results = {}
-        for node, phases in self.tests.items():
-            states = [state for values in phases.values() for state in values]
-            setup = phases.get("setup", [])
-            complete = (len(setup) == 1 and len(phases.get("teardown", [])) == 1
-                        and (setup != ["passed"] or len(phases.get("call", [])) == 1))
-            if "failed" in states:
-                outcome = "failed"
-            elif not complete:
-                outcome = "incomplete"
-            elif "xpass" in states:
-                outcome = "xpass"
-            elif "xfail" in states:
-                outcome = "xfail"
-            elif "skipped" in states:
-                outcome = "skipped"
-            elif all(phases.get(p) == ["passed"] for p in ("setup", "call", "teardown")):
-                outcome = "passed"
-            else:
-                outcome = "incomplete"
-            results[node] = {"outcome": outcome, "phases": phases}
-        return results
+        return {node: {"outcome": classify_phases(phases), "phases": phases}
+                for node, phases in self.tests.items()}
 
 
 def main():

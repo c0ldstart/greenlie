@@ -10,14 +10,18 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python: ['3.10', '3.12']
+        pytest: ['9']
+        include:
+          - {os: ubuntu-latest, python: '3.10', pytest: '7'}
+          - {os: ubuntu-latest, python: '3.12', pytest: '8'}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install .
+      - run: python -m pip install . "pytest==${{ matrix.pytest }}.*"
       - run: python -m pytest -q
       - name: Create action smoke test
         shell: bash
@@ -26,7 +30,8 @@ jobs:
           from pathlib import Path
           path = Path(".greenlie-smoke")
           path.mkdir()
-          (path / "test_sample.py").write_text("def test_ok(): pass\n", encoding="utf-8")
+          (path / "test_sample.py").write_text("def test_keep(): pass\ndef test_ok(): pass\n", encoding="utf-8")
+          (path / "policy.json").write_text("{}", encoding="utf-8")
           PY
           python -I -m greenlie snapshot --baseline .greenlie-smoke/baseline.json -- -q .greenlie-smoke/test_sample.py
       - name: Verify healthy action run
@@ -40,7 +45,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           Path(".greenlie-smoke/test_sample.py").write_text(
-              "import pytest\n@pytest.mark.skip(reason='smoke')\ndef test_ok(): pass\n", encoding="utf-8")
+              "import pytest\ndef test_keep(): pass\n@pytest.mark.skip(reason='smoke')\ndef test_ok(): pass\n", encoding="utf-8")
           PY
       - name: Verify action rejects regression
         id: regression
@@ -48,10 +53,25 @@ jobs:
         uses: ./
         with:
           baseline: .greenlie-smoke/baseline.json
-          report: .greenlie-smoke/report.json
+          policy: .greenlie-smoke/policy.json
+          quiet-run: 'true'
+          report: .greenlie-smoke/regression.json
       - name: Assert regression failed
         if: always()
         shell: bash
         env:
           OUTCOME: ${{ steps.regression.outcome }}
-        run: test "$OUTCOME" = failure
+        run: |
+          test "$OUTCOME" = failure
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path(".greenlie-smoke/regression.json").read_text(encoding="utf-8"))
+          baseline = json.loads(Path(".greenlie-smoke/baseline.json").read_text(encoding="utf-8"))
+          target, = [node for node in baseline["tests"] if node.endswith("::test_ok")]
+          assert report["pytest_exit"] == 0 and report["verified"] is False
+          assert [f for f in report["findings"] if f["severity"] == "error"] == [{
+              "severity": "error", "rule": "NEW_NONPASSING",
+              "detail": f"{target}: skipped",
+          }], report
+          PY
