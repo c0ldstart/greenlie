@@ -1,5 +1,6 @@
 # Copy into .github/workflows/greenlie.yml after committing a reviewed baseline.
-# Replace checkout/install details with your project's normal dependency setup.
+# Replace <reviewed-commit-sha> with a reviewed GreenLie commit SHA.
+# Replace the install step with your project's normal test dependency setup.
 name: GreenLie integrity
 on:
   pull_request:
@@ -12,12 +13,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install .
-      # Install GreenLie separately if this is not the GreenLie repo.
-      # Use the verified wheel or pin the GreenLie composite action to a reviewed commit.
+      - run: python -m pip install -e .
       - name: Obtain baseline and policy from the trusted base commit
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -25,7 +25,10 @@ jobs:
           mkdir -p .greenlie
           git show "$BASE_SHA:.greenlie/baseline.json" > .greenlie/baseline.json
           git show "$BASE_SHA:.greenlie/config.json" > .greenlie/config.json
-      - run: greenlie check --report-json .greenlie/report.json
+      - uses: c0ldstart/greenlie@<reviewed-commit-sha>
+        with:
+          baseline: .greenlie/baseline.json
+          report: .greenlie/report.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

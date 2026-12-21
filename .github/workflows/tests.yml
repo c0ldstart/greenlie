@@ -4,14 +4,54 @@ permissions:
   contents: read
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        python: ['3.10', '3.11', '3.12']
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ['3.10', '3.12']
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install .
       - run: python -m pytest -q
+      - name: Create action smoke test
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path(".greenlie-smoke")
+          path.mkdir()
+          (path / "test_sample.py").write_text("def test_ok(): pass\n", encoding="utf-8")
+          PY
+          python -I -m greenlie snapshot --baseline .greenlie-smoke/baseline.json -- -q .greenlie-smoke/test_sample.py
+      - name: Verify healthy action run
+        uses: ./
+        with:
+          baseline: .greenlie-smoke/baseline.json
+          report: .greenlie-smoke/report.json
+      - name: Introduce a skip
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          Path(".greenlie-smoke/test_sample.py").write_text(
+              "import pytest\n@pytest.mark.skip(reason='smoke')\ndef test_ok(): pass\n", encoding="utf-8")
+          PY
+      - name: Verify action rejects regression
+        id: regression
+        continue-on-error: true
+        uses: ./
+        with:
+          baseline: .greenlie-smoke/baseline.json
+          report: .greenlie-smoke/report.json
+      - name: Assert regression failed
+        if: always()
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.regression.outcome }}
+        run: test "$OUTCOME" = failure
