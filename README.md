@@ -17,7 +17,7 @@ GreenLie compares individual tests against a trusted baseline and flags unexpect
 ```text
 $ greenlie check
 
-GREENLIE v0.1.2 | CI integrity report
+GREENLIE v0.1.3 | CI integrity report
 ------------------------------------------
 Test results            Baseline   Current
 Recorded tests                 3         2
@@ -95,7 +95,9 @@ Exit codes: **0** verified, **1** integrity regression or unhealthy run, **2** i
 
 Use GreenLie alongside your existing tests to catch unexpected changes in execution.
 
-This repository includes a [GitHub Actions example](examples/greenlie-ci.yml) and a [composite action](action.yml). Install GreenLie and your project dependencies first, and use the baseline and policy from a trusted base commit.
+This repository includes a [GitHub Actions example](examples/greenlie-ci.yml) and a [composite action](action.yml). Set up Python and install your project's test dependencies first. The action installs GreenLie and runs pytest using the baseline's saved arguments.
+
+Use the action from a reviewed commit SHA and obtain the baseline and policy from a trusted base commit. See the example for the `baseline` and `report` inputs. The action writes `.greenlie/current.json` and the configured JSON report. A regression fails the step.
 
 You can also compare exported, completed job data:
 
@@ -123,20 +125,14 @@ Exceptions do not hide failed or incomplete test executions. Prefer exact test I
 
 GreenLie currently supports serial pytest runs. It doesn't measure code coverage, verify assertion quality, or guarantee bug-free software. It executes project code, so use it only on trusted projects, and keep secrets out of test IDs and shared reports.
 
-## Contributing
+## Security and privacy
 
-Contributions are welcome! Bug reports, feature ideas, tests and documentation improvements all help.
+- Pytest, plugins, dependency installation and project code can access the runner environment and network. GreenLie does not sandbox them. Avoid privileged credentials and `pull_request_target` when running pull request code.
+- GreenLie does not send telemetry or call the GitHub API. Package installation may contact a package index. Tests and plugins may make their own network requests.
+- Evidence includes test IDs, pytest arguments, configuration hashes and optional job names and conclusions. Pytest output can contain captured logs and secrets. Review logs and artifacts before sharing them, and never put credentials in arguments or test IDs.
+- A baseline is only as trustworthy as its source. Review changes to baselines, policies and workflows. GreenLie cannot prove that hostile test code or a compromised runner reported honestly.
 
-1. Fork the repository and clone your fork.
-2. Create a branch for your change.
-3. Install the project in development mode and run the tests.
-4. Submit a pull request explaining what changed and why.
-
-```bash
-git checkout -b fix/my-change
-python -m pip install -e .
-python -m pytest -q
-```
+See [release notes](CHANGELOG.md) for changes in 0.1.3.
 
 ## Contributing
 

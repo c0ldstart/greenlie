@@ -7,3 +7,14 @@ build/
 dist/
 .greenlie/current.json
 .greenlie/report.json
+
+# Local logs and credentials
+*.log
+.env
+.env.*
+!.env.example
+!.env.sample
+*.key
+*.pem
+credentials.json
+service-account*.json
