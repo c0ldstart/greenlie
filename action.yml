@@ -24,7 +24,9 @@ runs:
       shell: bash
       run: |
         python -I -m pip install --no-deps --force-reinstall "$GITHUB_ACTION_PATH"
-        python -I -m pip install 'pytest>=7,<10'
+        if ! python -I -c "import pytest" >/dev/null 2>&1; then
+          python -I -m pip install 'pytest>=7,<10'
+        fi
     - name: Verify test execution
       shell: bash
       env:
