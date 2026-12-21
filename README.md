@@ -2,7 +2,7 @@
 
 **Your CI is green. But is it telling the truth?**
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-39FF14?style=plastic) ![License](https://img.shields.io/badge/License-MIT-39FF14?style=plastic) ![Pytest](https://img.shields.io/badge/Testing-pytest-39FF14?style=plastic)
+![Python](https://img.shields.io/badge/Python-3.10%2B-39FF14?style=plastic) ![License](https://img.shields.io/badge/License-MIT-39FF14?style=plastic) ![Pytest](https://img.shields.io/badge/Testing-pytest-39FF14?style=plastic) ![Telemetry](https://img.shields.io/badge/Telemetry-None-39FF14?style=plastic)
 
 GreenLie is a Python CLI that catches silent test regressions. It checks whether the tests that ran successfully before are still running today.
 
@@ -131,6 +131,12 @@ GreenLie currently supports serial pytest runs. It doesn't measure code coverage
 - GreenLie does not send telemetry or call the GitHub API. Package installation may contact a package index. Tests and plugins may make their own network requests.
 - Evidence includes test IDs, pytest arguments, configuration hashes and optional job names and conclusions. Pytest output can contain captured logs and secrets. Review logs and artifacts before sharing them, and never put credentials in arguments or test IDs.
 - A baseline is only as trustworthy as its source. Review changes to baselines, policies and workflows. GreenLie cannot prove that hostile test code or a compromised runner reported honestly.
+
+Use `greenlie check --policy /path/to/trusted/config.json` to select a policy outside the working tree. The default policy is optional. Keep the selected file under trusted control. The action accepts a `policy` input.
+
+Use `greenlie check --quiet-run` or the action's `quiet-run: 'true'` input to suppress raw pytest output. GreenLie still prints findings and writes evidence containing test IDs and arguments. Review those files before sharing.
+
+The package currently accepts pytest 7 through 9. Use read-only workflow permissions for pull request checks and avoid passing secrets to test processes.
 
 See [release notes](CHANGELOG.md) for changes in 0.1.3.
 

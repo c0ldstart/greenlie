@@ -9,7 +9,7 @@ description = "Verify that your test suite actually ran."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
-dependencies = ["pytest>=7"]
+dependencies = ["pytest>=7,<10"]
 
 [project.scripts]
 greenlie = "greenlie.cli:main"
