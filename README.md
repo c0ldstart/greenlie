@@ -205,11 +205,11 @@ See [CHANGELOG](CHANGELOG.md) for release history, new features, improvements, b
 
 ### Recent releases
 
-- **v0.1.5** — Marketplace setup, portable action steps and input validation.
-- **v0.1.4** — Trusted policies, quiet mode and stricter evidence validation.
-- **v0.1.3** — Action branding, collector fixes and cross-platform CI.
-- **v0.1.2** — Improved CI reports, diagnostics and terminal output.
-- **v0.1.1** — Initial release with pytest baseline comparison and GitHub Actions integration.
+- **v0.1.5** - Main Release, Portable action steps and input validation.
+- **v0.1.4** - Trusted policies, quiet mode and stricter evidence validation.
+- **v0.1.3** - Action branding, collector fixes and cross-platform CI.
+- **v0.1.2** - Improved CI reports, diagnostics and terminal output.
+- **v0.1.1** - Initial release with pytest baseline comparison and GitHub Actions integration.
 
 
 ## Contributing
