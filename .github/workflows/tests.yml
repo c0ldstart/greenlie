@@ -16,30 +16,32 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check pull request files
+      - name: Check changed files
         id: detect
         shell: python
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
           import os
           import subprocess
 
           run_tests = True
-          if os.environ["EVENT_NAME"] == "pull_request":
-              base = os.environ["BASE_SHA"]
+          event = os.environ["EVENT_NAME"]
+          base = os.environ["BASE_SHA"] if event == "pull_request" else os.environ["BEFORE_SHA"]
+          if base and base.strip("0"):
               result = subprocess.run(
                   ["git", "diff", "--no-renames", "--name-only", "-z", base, "HEAD", "--"],
-                  check=True, stdout=subprocess.PIPE,
+                  stdout=subprocess.PIPE, stderr=subprocess.PIPE,
               )
-              files = [os.fsdecode(name) for name in result.stdout.split(b"\0") if name]
-              if not files:
-                  raise SystemExit("Unable to identify changed files")
-              run_tests = any(
-                  not (name.endswith(".md") or name.startswith(("docs/", "assets/")))
-                  for name in files
-              )
+              if result.returncode == 0:
+                  files = [os.fsdecode(name) for name in result.stdout.split(b"\0") if name]
+                  if files:
+                      run_tests = any(
+                          not (name.endswith(".md") or name.startswith(("docs/", "assets/")))
+                          for name in files
+                      )
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"run_tests={str(run_tests).lower()}\n")
   tests:
