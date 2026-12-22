@@ -1,22 +1,50 @@
 name: Tests
-on:
-  push:
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - 'assets/**'
-  pull_request:
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - 'assets/**'
+on: [push, pull_request]
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      run_tests: ${{ steps.detect.outputs.run_tests }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check pull request files
+        id: detect
+        shell: python
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          import os
+          import subprocess
+
+          run_tests = True
+          if os.environ["EVENT_NAME"] == "pull_request":
+              base = os.environ["BASE_SHA"]
+              result = subprocess.run(
+                  ["git", "diff", "--no-renames", "--name-only", "-z", base, "HEAD", "--"],
+                  check=True, stdout=subprocess.PIPE,
+              )
+              files = [os.fsdecode(name) for name in result.stdout.split(b"\0") if name]
+              if not files:
+                  raise SystemExit("Unable to identify changed files")
+              run_tests = any(
+                  not (name.endswith(".md") or name.startswith(("docs/", "assets/")))
+                  for name in files
+              )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"run_tests={str(run_tests).lower()}\n")
   tests:
+    needs: changes
+    if: ${{ needs.changes.outputs.run_tests == 'true' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -94,3 +122,27 @@ jobs:
               "detail": f"{target}: skipped",
           }], report
           PY
+  ci-summary:
+    name: CI summary
+    if: ${{ always() }}
+    needs: [changes, tests]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify results
+        shell: python
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          RUN_TESTS: ${{ needs.changes.outputs.run_tests }}
+          TESTS_RESULT: ${{ needs.tests.result }}
+        run: |
+          import os
+
+          changes = os.environ["CHANGES_RESULT"]
+          requested = os.environ["RUN_TESTS"]
+          tests = os.environ["TESTS_RESULT"]
+          if changes != "success" or (requested, tests) not in {
+              ("true", "success"),
+              ("false", "skipped"),
+          }:
+              raise SystemExit(f"CI failed: changes={changes}, run_tests={requested}, tests={tests}")
+          print("CI passed")
