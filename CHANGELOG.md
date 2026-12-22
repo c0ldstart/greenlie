@@ -6,6 +6,7 @@
 - Reject incomplete job exports and unsupported job conclusions.
 - Initialize reports as unverified before verification starts.
 - Require pytest 9.0.3 or later within the 9.x series and Pygments 2.20.0 or later.
+- Require Python 3.11 or later because Python 3.10 has reached end of life.
 - Suppress raw pytest output in the action by default.
 
 These dependency and job export requirements may require updates to existing environments and export files.

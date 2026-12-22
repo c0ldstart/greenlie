@@ -8,7 +8,7 @@
   <em>Your CI is green. But is it telling the truth?</em>
 </p>
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.10%2B-89B4FA?style=flat-square&labelColor=1E1E2E&logo=python&logoColor=89B4FA" alt="Python">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-89B4FA?style=flat-square&labelColor=1E1E2E&logo=python&logoColor=89B4FA" alt="Python">
   <img src="https://img.shields.io/badge/License-MIT-A6E3A1?style=flat-square&labelColor=1E1E2E" alt="License">
   <img src="https://img.shields.io/badge/Version-v0.1.5-CBA6F7?style=flat-square&labelColor=1E1E2E" alt="Version">
   <a href="https://github.com/c0ldstart/greenlie/actions/workflows/tests.yml">
@@ -65,7 +65,7 @@ GreenLie: FAILED
 
 ## Installation
 
-Requires Python 3.10 or later and pytest 9.0.3 through 9.x. Clone or download this repository and open a terminal in its root:
+Requires Python 3.11 or later and pytest 9.0.3 through 9.x. Clone or download this repository and open a terminal in its root:
 
 ```bash
 python -m pip install .

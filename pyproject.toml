@@ -7,7 +7,7 @@ name = "greenlie"
 version = "0.1.5"
 description = "Verify that your test suite actually ran."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "MIT"
 dependencies = ["pytest>=9.0.3,<10", "Pygments>=2.20.0"]
 
