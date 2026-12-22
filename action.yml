@@ -19,7 +19,7 @@ inputs:
     default: ''
   quiet-run:
     description: Suppress raw pytest output when set to true
-    default: 'false'
+    default: 'true'
 runs:
   using: composite
   steps:

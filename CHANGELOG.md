@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Run the CI matrix for every push and restrict documentation-only PR exclusions to named files.
+- Reject incomplete job exports and unsupported job conclusions.
+- Initialize reports as unverified before verification starts.
+- Require pytest 9.0.3 or later within the 9.x series and Pygments 2.20.0 or later.
+- Suppress raw pytest output in the action by default.
+
+These dependency and job export requirements may require updates to existing environments and export files.
+
 ## 0.1.5
 
 - Run the composite action with Python on Windows, macOS and Linux without requiring Bash.

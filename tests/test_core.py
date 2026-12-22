@@ -79,6 +79,27 @@ def test_jobs_truncated(tmp_path):
         load_jobs(path)
 
 
+@pytest.mark.parametrize("data", [
+    {"jobs": [{"name": "build", "conclusion": "success"}]},
+    {"total_count": True, "jobs": [{"name": "build", "conclusion": "success"}]},
+    [{"name": "build", "status": "in_progress", "conclusion": "success"}],
+    [{"name": "build", "status": "completed", "conclusion": None}],
+    [{"name": "build", "conclusion": []}],
+])
+def test_jobs_reject_incomplete_or_invalid_exports(tmp_path, data):
+    path = tmp_path / "jobs.json"
+    write_json(path, data)
+    with pytest.raises(ValueError):
+        load_jobs(path)
+
+
+def test_jobs_accept_complete_exports(tmp_path):
+    path = tmp_path / "jobs.json"
+    write_json(path, {"total_count": 1, "jobs": [
+        {"name": "build", "status": "completed", "conclusion": "success"}]})
+    assert load_jobs(path) == {"build": "success"}
+
+
 def test_bad_schema():
     with pytest.raises(ValueError):
         validate({"schema": 99})

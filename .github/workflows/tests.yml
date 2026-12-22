@@ -22,15 +22,13 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          BEFORE_SHA: ${{ github.event.before }}
         run: |
           import os
           import subprocess
 
           run_tests = True
-          event = os.environ["EVENT_NAME"]
-          base = os.environ["BASE_SHA"] if event == "pull_request" else os.environ["BEFORE_SHA"]
-          if base and base.strip("0"):
+          base = os.environ["BASE_SHA"]
+          if os.environ["EVENT_NAME"] == "pull_request" and base and base.strip("0"):
               result = subprocess.run(
                   ["git", "diff", "--no-renames", "--name-only", "-z", base, "HEAD", "--"],
                   stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -39,7 +37,7 @@ jobs:
                   files = [os.fsdecode(name) for name in result.stdout.split(b"\0") if name]
                   if files:
                       run_tests = any(
-                          not (name.endswith(".md") or name.startswith(("docs/", "assets/")))
+                          name not in {"README.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "SECURITY-AUDIT.md", "THREAT-MODEL.md"}
                           for name in files
                       )
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
@@ -54,9 +52,6 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python: ['3.10', '3.12']
         pytest: ['9']
-        include:
-          - {os: ubuntu-latest, python: '3.10', pytest: '7'}
-          - {os: ubuntu-latest, python: '3.12', pytest: '8'}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

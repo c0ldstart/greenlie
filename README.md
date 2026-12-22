@@ -65,7 +65,7 @@ GreenLie: FAILED
 
 ## Installation
 
-Requires Python 3.10 or later and pytest 7 through 9. Clone or download this repository and open a terminal in its root:
+Requires Python 3.10 or later and pytest 9.0.3 through 9.x. Clone or download this repository and open a terminal in its root:
 
 ```bash
 python -m pip install .
@@ -105,6 +105,8 @@ greenlie check --report-json .greenlie/report.json
 
 Exit codes: **0** verified, **1** integrity regression or unhealthy run, **2** invalid input or operational failure.
 
+When a valid report path is supplied, a check initializes it as unverified before running tests. Operational failures leave an unverified report when the destination is writable. Always check the exit code and use a fresh report path for each run.
+
 ## GitHub Actions
 
 Use GreenLie alongside your existing tests to catch unexpected changes in execution.
@@ -126,7 +128,7 @@ For pull requests, use the [complete workflow](examples/greenlie-ci.yml) to load
 | --- | --- | --- |
 | `baseline` | `.greenlie/baseline.json` | Reviewed baseline with saved pytest arguments |
 | `policy` | Empty | Use `.greenlie/config.json` if present. An explicit file must exist. |
-| `quiet-run` | `'false'` | Set to `'true'` to suppress raw pytest output |
+| `quiet-run` | `'true'` | Set to `'false'` to show raw pytest output |
 | `output` | `.greenlie/current.json` | Current test evidence |
 | `report` | `.greenlie/report.json` | JSON findings and verification status |
 
@@ -138,6 +140,7 @@ greenlie check --jobs-json current-jobs.json
 ```
 
 Use complete job exports from comparable workflow runs with unique job names. No live GitHub API connection is required.
+API-shaped exports must include an integer `total_count` matching the number of jobs. Jobs with a status must be completed and all jobs must have a supported conclusion.
 
 ## Trusted policies and quiet mode
 
