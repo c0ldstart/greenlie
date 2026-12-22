@@ -11,10 +11,10 @@
   <img src="https://img.shields.io/badge/Python-3.10%2B-89B4FA?style=flat-square&labelColor=1E1E2E&logo=python&logoColor=89B4FA" alt="Python">
   <img src="https://img.shields.io/badge/License-MIT-A6E3A1?style=flat-square&labelColor=1E1E2E" alt="License">
   <img src="https://img.shields.io/badge/Version-v0.1.5-CBA6F7?style=flat-square&labelColor=1E1E2E" alt="Version">
+  <a href="https://github.com/c0ldstart/greenlie/actions/workflows/tests.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/c0ldstart/greenlie/tests.yml?branch=main&style=flat-square&label=CI&labelColor=1E1E2E" alt="CI status">
+  </a>
 </p>
-<a href="https://github.com/c0ldstart/greenlie/actions/workflows/tests.yml">
-  <img src="https://img.shields.io/github/actions/workflow/status/c0ldstart/greenlie/tests.yml?branch=main&style=flat-square&label=CI&labelColor=1E1E2E" alt="CI status">
-</a>
 
 GreenLie is a Python CLI that catches silent test regressions. It checks whether the tests that ran successfully before are still running today.
 
