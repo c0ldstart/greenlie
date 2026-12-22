@@ -1,5 +1,11 @@
 # Security Policy
 
+### Disclaimer
+
+GreenLie is provided under the [MIT License](LICENSE), without warranty of any kind. To the extent permitted by applicable law, the authors and copyright holders are not liable for claims, damages or other liability arising from its use.
+
+Users are responsible for reviewing their CI configuration, protecting credentials and verifying test results. GreenLie cannot guarantee that every test execution issue or security risk will be detected.
+
 ## Supported Versions
 
 Security fixes are prioritized for the latest maintained GreenLie release.
@@ -49,6 +55,7 @@ We encourage coordinated disclosure and will work with reporters to understand a
 GreenLie executes pytest and project code with the permissions of the current environment.
 
 Tests and plugins may access environment variables, files, and network resources. GreenLie cannot guarantee the integrity of evidence produced by hostile test processes.
+
 
 ## Thank You
 

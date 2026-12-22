@@ -172,6 +172,12 @@ GreenLie currently supports serial pytest runs. It doesn't measure code coverage
 
 GreenLie is designed to run locally and in CI without telemetry, AI services or API keys.
 
+### Disclaimer
+
+GreenLie is provided under the [MIT License](LICENSE), without warranty of any kind. To the extent permitted by applicable law, the authors and copyright holders are not liable for claims, damages or other liability arising from its use.
+
+Users are responsible for reviewing their CI configuration, protecting credentials and verifying test results. GreenLie cannot guarantee that every test execution issue or security risk will be detected.
+
 ### Security practices
 
 - Keep baselines and policies under trusted control.
@@ -192,6 +198,7 @@ GreenLie is designed to run locally and in CI without telemetry, AI services or 
 - A compromised runner or hostile test process can alter evidence.
 - Configuration changes generate warnings and require human review.
 - Git ignore rules do not protect files already tracked by Git.
+
 
 ### Reporting vulnerabilities
 
