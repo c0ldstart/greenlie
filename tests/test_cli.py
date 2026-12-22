@@ -229,3 +229,11 @@ def test_policy_and_quiet_run(tmp_path):
     del data["tests"]["test_example.py::test_keep"]["phases"]
     current.write_text(json.dumps(data))
     assert run(tmp_path, "diff").returncode == 2
+
+
+def test_error_overwrites_stale_verified_report(tmp_path):
+    report = tmp_path / "report.json"
+    report.write_text('{"verified": true}')
+    result = run(tmp_path, "check", "--report-json", str(report))
+    assert result.returncode == 2
+    assert json.loads(report.read_text())["verified"] is False

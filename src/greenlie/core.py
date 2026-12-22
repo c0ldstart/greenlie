@@ -46,7 +46,8 @@ def load_jobs(path):
     data = read_json(path)
     if isinstance(data, dict):
         jobs = data.get("jobs")
-        if not isinstance(jobs, list) or data.get("total_count", len(jobs)) != len(jobs):
+        if (not isinstance(jobs, list) or type(data.get("total_count")) is not int
+                or data["total_count"] != len(jobs)):
             raise ValueError("Incomplete jobs response; provide every page as a flat array.")
     else:
         jobs = data
@@ -60,7 +61,14 @@ def load_jobs(path):
         if name in result:
             raise ValueError(f"Duplicate job name: {name}; export one uniquely named job per matrix entry.")
         conclusion = job.get("conclusion")
-        result[name] = conclusion if isinstance(conclusion, str) else "incomplete"
+        if "status" in job and job["status"] != "completed":
+            raise ValueError(f"Job is not completed: {name}")
+        if not isinstance(conclusion, str) or conclusion not in {
+            "success", "failure", "neutral", "cancelled", "skipped",
+            "timed_out", "action_required", "stale", "startup_failure",
+        }:
+            raise ValueError(f"Invalid job conclusion: {name}")
+        result[name] = conclusion
     return result
 
 

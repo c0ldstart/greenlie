@@ -112,6 +112,7 @@ def main(argv=None):
         index = args.index("--")
         pytest_args, args = args[index + 1:], args[:index]
     opts = parser().parse_args(args)
+    report_path = None
     try:
         if pytest_args is not None and opts.command not in {"snapshot", "check"}:
             raise ValueError("Only snapshot and check accept pytest arguments after --")
@@ -135,6 +136,9 @@ def main(argv=None):
         paths = [Path(p).resolve() for p in outputs if p]
         if len(paths) != len(set(paths)) or set(paths) & {Path(p).resolve() for p in protected if p}:
             raise ValueError("Output paths must be distinct from each other and from input evidence or policy")
+        if getattr(opts, "report_json", None):
+            report_path = opts.report_json
+            write_json(report_path, {"verified": False, "error": "Verification did not complete"})
         if opts.command == "snapshot":
             if Path(opts.baseline).exists() and not opts.force:
                 raise ValueError("Baseline already exists; use --force only after reviewing changes")
@@ -164,9 +168,19 @@ def main(argv=None):
         return show(compare(base, current, allow_missing, allow_nonpassing),
                     base, current, opts.report_json)
     except subprocess.TimeoutExpired as error:
+        if report_path:
+            try:
+                write_json(report_path, {"verified": False, "error": "pytest timed out"})
+            except OSError:
+                pass
         print(f"greenlie: pytest exceeded the {error.timeout}-second timeout. "
               "Review the run or increase --timeout.", file=sys.stderr)
         return 2
     except (OSError, ValueError, TypeError, KeyError) as error:
+        if report_path:
+            try:
+                write_json(report_path, {"verified": False, "error": "Verification failed"})
+            except OSError:
+                pass
         print(f"greenlie: {printable(error)}", file=sys.stderr)
         return 2
