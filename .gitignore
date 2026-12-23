@@ -42,3 +42,4 @@ current-jobs.json
 .greenlie/*.json
 !.greenlie/baseline.json
 !.greenlie/config.json
+THREAT-MODEL.md
